@@ -91,7 +91,7 @@
       const sep = rest.match(/^(?:the )?(.+?)\s+(?:entry|one|expense|item)\s+(?:is|says|saying|that says|as|:)?\s*(.+)$/);
       let note = rest;
       if (sep) { before += ' ' + sep[1]; note = sep[2]; }
-      note = note.replace(/^(?:is|says|saying|that says|should say|as|of|:)\s+/, '').replace(/^(?:is|as)\s+/, '').trim();
+      note = note.replace(/^(?:should be|should say|will be|would be|needs to be|has to be|is|says|saying|that says|as|of|:)\s+/, '').replace(/^(?:should be|is)\s+/, '').replace(/^(?:is|as)\s+/, '').trim();
       if (note && !/^(it|that|this)$/.test(note)) {
         const tf = timeFilter(before, ctx.now);
         const cat = categoryIn(before, ctx);

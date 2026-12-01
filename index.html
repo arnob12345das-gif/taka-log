@@ -163,7 +163,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 </div>
 
 <div class="sheet" id="setup" role="dialog" aria-label="Settings">
-  <div class="grab"></div><h3>Settings <span class="ver">· version 14</span></h3>
+  <div class="grab"></div><h3>Settings <span class="ver">· version 15</span></h3>
   <label class="chk"><input type="checkbox" id="talk"> Speak replies out loud</label>
   <label class="chk"><input type="checkbox" id="autoL"> Start listening when the app opens (Bixby / side button)</label>
   <div class="row"><div><label for="addr">It calls you</label><input id="addr" placeholder="sir"></div><div><label for="voiceSel">Its voice</label><select id="voiceSel"><option value="en-GB">British</option><option value="en-IN">Indian</option><option value="en-US">American</option></select></div></div>
@@ -327,6 +327,8 @@ function applyEdit(e, ch) {
   if (ch.dayOffset != null) { const d = new Date(); d.setDate(d.getDate() + ch.dayOffset); ch.date = ymd(d); }
   if (ch.date && e.synced && ch.date.slice(0, 7) !== e.date.slice(0, 7)) deletions.push({id: e.id, date: e.date});
   // A category fix usually means the item was misheard too ("told" -> Tolls): rename it when it was unrecognised or sounds alike
+  // an item that is only a stand-in category name ("Other", "Personal") follows the new category
+  if (ch.category && !ch.item && ch.category !== old.category && (!old.item || allCats().some(c => P.normalize(c) === P.normalize(old.item)))) ch.item = ch.category;
   if (ch.category && !ch.item && ch.category !== old.category && (alike(old.item, ch.itemHint || ch.category) || alike(old.item, ch.category))) { ch.item = ch.itemHint || ch.category; fixes[P.normalize(old.item)] = ch.item; }
   if (ch.item && !ch.category && old.category === 'Other') { const c = P.categorize(ch.item, rules, allCats()); if (c !== 'Other') ch.category = c; }
   for (const k of ['amount', 'category', 'item', 'date', 'note']) if (ch[k] != null && ch[k] !== '') e[k] = k === 'amount' ? Number(ch[k]) : ch[k];
