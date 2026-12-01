@@ -99,7 +99,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
 
   <section class="card">
     <details id="setup">
-      <summary>Settings &amp; Google Sheet</summary>
+      <summary>Settings &amp; Google Sheet <small style="font-weight:400;color:var(--mut)">· version 8</small></summary>
       <label for="url">Apps Script web app URL</label>
       <input id="url" placeholder="https://script.google.com/macros/s/…/exec">
       <label for="secret">Secret word (same as in the script)</label>
@@ -536,7 +536,22 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) setT
 window.addEventListener('online', sync);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
 setInterval(sync, 60000);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+// Self-updating: check for a new version whenever the app comes to the front, and switch to it straight away
+if ('serviceWorker' in navigator) {
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    const check = () => reg.update().catch(() => {});
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+    setInterval(check, 30 * 60000);
+  }).catch(() => {});
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (reloading || !hadController) return;
+    reloading = true;
+    const go = () => (!rec && !$('say').value && !pending) ? location.reload() : setTimeout(go, 3000);
+    go();
+  });
+}
 render(); sync();
 }
 </script>
