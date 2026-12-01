@@ -73,6 +73,24 @@
       if (/^(yes|yeah|yep|yup|sure|confirm|confirmed|do it|go ahead|ok|okay|correct|right|affirmative|please do)\b/.test(t)) return { type: 'confirm' };
       if (/^(no|nope|nah|cancel|stop|don't|dont|never mind|nevermind|wait|abort)\b/.test(t)) return { type: 'cancel' };
     }
+    // ---- notes: "the note is radiator fan motors", "add a note to the car entry: …", "under car, the note is …"
+    const noteM = t.match(/^(.*?)\b(?:add (?:a )?note|put (?:a )?note|note|notes|remark|details?)\b\s*(?:to|for|on)?\s*(.*)$/);
+    if (noteM && !/\b(how|what|show|read)\b/.test(noteM[1]) && !(P.parse(noteM[1] + ' tk').ok && /\b(spent|paid|bought|log|cost)\b/.test(noteM[1]))) {
+      let before = noteM[1], rest = noteM[2];
+      // "note to the car entry is radiator fan motors" -> target "car", note "radiator fan motors"
+      const sep = rest.match(/^(?:the )?(.+?)\s+(?:entry|one|expense|item)\s+(?:is|says|saying|that says|as|:)?\s*(.+)$/);
+      let note = rest;
+      if (sep) { before += ' ' + sep[1]; note = sep[2]; }
+      note = note.replace(/^(?:is|says|saying|that says|should say|as|of|:)\s+/, '').replace(/^(?:is|as)\s+/, '').trim();
+      if (note && !/^(it|that|this)$/.test(note)) {
+        const tf = timeFilter(before, ctx.now);
+        const cat = categoryIn(before, ctx);
+        const words = contentWords(before.replace(/\b(the|for|to|on|under|category|entry|one|add|put|a)\b/g, ' ')).filter(w => !cat || (w !== N(cat) && w !== N(cat) + 's'));
+        const amount = /\d/.test(before) ? firstNumber(before) : null;
+        const target = (!words.length && amount == null && !cat) ? { scope: 'last' } : { scope: 'match', words, amount, category: cat, time: tf };
+        return Object.assign({ type: 'edit', changes: { note: note.charAt(0).toUpperCase() + note.slice(1) } }, target);
+      }
+    }
     if (/^(help|what can you do|what can i say|commands|how do i use (this|you))\b/.test(t)) return { type: 'help' };
     if (/^(undo|undo (that|it|last|the last one|last entry|my last entry)|oops|revert( that)?|go back)$/.test(t)) return { type: 'undo' };
 
@@ -151,7 +169,11 @@
     if ((editVerb || /\b(update|change|edit|correct|fix)\b/.test(t)) && /\b(entry|entries|category|categories|it|that|last|previous|amount|item|record)\b/.test(t)) return { type: 'unknown' };
 
     // ---- new expense
-    const r = P.parse(raw, { rules: ctx.rules, categories: ctx.categories });
+    let noteText = null, rawMain = raw;
+    const nm = String(raw).match(/^(.*?)[,.;]?\s+\b(?:note|notes|remark|details?|specifically|which (?:is|was) for)\b\s*(?:is|:|-)?\s*(.+)$/i);
+    if (nm && P.parse(nm[1]).ok) { rawMain = nm[1]; noteText = nm[2].trim(); }
+    const r = P.parse(rawMain, { rules: ctx.rules, categories: ctx.categories });
+    if (r.ok && noteText) r.note = noteText.charAt(0).toUpperCase() + noteText.slice(1);
     if (r.ok && !isQuestion) return { type: 'add', parsed: r };
     return { type: 'unknown' };
   }

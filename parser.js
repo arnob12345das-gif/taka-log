@@ -37,6 +37,9 @@
       .replace(/(\d)([a-z])/g, '$1 $2')        // 80tk -> 80 tk, 2k -> 2 k
       .replace(/([a-z])(\d)/g, '$1 $2')        // tk80 -> tk 80
       .replace(/[^a-z0-9.\-'& ]+/g, ' ')
+      .replace(/\b(taker|tucker|takka|taca|tako|thaka|takah|takas|tak a)\b/g, 'taka')
+      .replace(/\bexpress ?ways?\b/g, 'expressway')
+      .replace(/\bt k\b/g, 'tk')
       .replace(/\.(?!\d)/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();

@@ -91,7 +91,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
     <div class="prev" id="prev"></div>
     <button class="pri" style="width:100%;margin-top:8px">Go</button>
     <div id="bot" class="bot" hidden aria-live="polite"></div>
-    <p class="hint">Talk to it like an assistant: "spent 80 on expressway", "delete the last entry", "change it to 100", "how much this month?", "undo". Voice: the round mic (online) or Gboard's keyboard mic (works offline too). Add "under office" to choose a category yourself.</p>
+    <p class="hint">Talk to it like an assistant: "spent 80 on expressway", "change it to 100", "the note is radiator fan motors", "how much this month?", "delete the last entry", "undo". Voice: the round mic (online) or Gboard's keyboard mic (works offline too). Add "under office" to choose a category yourself.</p>
   </form>
 
   <section class="card"><h2>By category</h2><div id="cats"></div></section>
@@ -99,7 +99,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
 
   <section class="card">
     <details id="setup">
-      <summary>Settings &amp; Google Sheet <small style="font-weight:400;color:var(--mut)">· version 9</small></summary>
+      <summary>Settings &amp; Google Sheet <small style="font-weight:400;color:var(--mut)">· version 10</small></summary>
       <label for="url">Apps Script web app URL</label>
       <input id="url" placeholder="https://script.google.com/macros/s/…/exec">
       <label for="secret">Secret word (same as in the script)</label>
@@ -108,6 +108,12 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
       <div class="prev" id="cfgMsg"></div>
       <label class="chk"><input type="checkbox" id="talk"> Say it back out loud ("Got it, 80 taka, Tolls")</label>
       <label class="chk"><input type="checkbox" id="autoL"> Start listening as soon as the app opens (for Bixby / side button)</label>
+      <div class="row" style="margin-top:6px">
+        <div style="flex:1"><label for="addr">It calls you</label><input id="addr" placeholder="sir"></div>
+        <div style="flex:1"><label for="voiceSel">Its voice</label><select id="voiceSel"><option value="en-GB">British</option><option value="en-IN">Indian</option><option value="en-US">American</option></select></div>
+      </div>
+      <label for="hearSel">Your accent (helps it hear you)</label>
+      <select id="hearSel"><option value="en-IN">South Asian English (best for Bangladesh)</option><option value="en-GB">British English</option><option value="en-US">American English</option></select>
       <label>Your word → category rules</label>
       <div class="row"><input id="rKw" placeholder="word, e.g. steering"><input id="rCat" placeholder="category" list="catList"></div>
       <button class="sec" id="addRule" type="button" style="width:100%;margin-top:8px">Add rule</button>
@@ -121,13 +127,14 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
   <div class="row"><input id="eAmt" type="number" inputmode="decimal" aria-label="Amount"><input id="eDate" type="date" aria-label="Date"></div>
   <input id="eItem" style="margin-top:8px" aria-label="Item">
   <input id="eCat" style="margin-top:8px" list="catList" aria-label="Category">
+  <input id="eNote" style="margin-top:8px" placeholder="Note (e.g. radiator fan motors)" aria-label="Note">
   <div class="row" style="margin-top:10px"><button class="pri" id="eSave" style="flex:1">Save</button><button class="sec" id="eDel">Delete</button><button class="sec" id="eClose">Close</button></div>
 </div>
 <div id="hf" role="dialog" aria-label="Listening">
   <button id="hfRing" aria-label="Tap to speak again"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
   <p id="hfTitle">Listening…</p>
   <p id="hfText"></p>
-  <p id="hfHint">"80 taka expressway toll" · "delete the last one" · "how much this month?"</p>
+  <p id="hfHint">"80 taka expressway toll" · "the note is radiator fan" · "how much this month?"</p>
   <button id="hfClose">Close</button>
 </div>
 <datalist id="catList"></datalist>
@@ -151,7 +158,8 @@ function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch 
 let entries = load('tl.entries', []);   // {id,date,time,amount,category,item,said,synced,dirty}
 let deletions = load('tl.dels', []);    // {id,date}
 let rules = load('tl.rules', {});       // keyword -> category
-let cfg = Object.assign({url: '', secret: '', talk: true, autoListen: true}, load('tl.cfg', {}));
+delete rules.other; delete rules.expense;
+let cfg = Object.assign({url: '', secret: '', talk: true, autoListen: true, addr: 'sir', voice: 'en-GB', hear: 'en-IN'}, load('tl.cfg', {}));
 let view = (() => { const d = new Date(); return {y: d.getFullYear(), m: d.getMonth()}; })();
 let editing = null, lastAdded = null, syncing = false, syncErr = '';
 
@@ -180,7 +188,7 @@ function render() {
   let html = '', lastDay = '';
   for (const e of mine) {
     if (e.date !== lastDay) { lastDay = e.date; const d = new Date(e.date + 'T00:00'); html += `<div class="day">${d.toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', month: 'short'})}</div>`; }
-    html += `<div class="e" data-id="${esc(e.id)}"><div>${esc(e.item)}${e.dirty ? '<span class="dot" title="Waiting to sync"></span>' : ''}</div><div class="amt">${esc(fmt(e.amount))}</div><div class="meta"><span class="chip">${esc(e.category)}</span>${esc(e.time)}</div></div>`;
+    html += `<div class="e" data-id="${esc(e.id)}"><div>${esc(e.item)}${e.dirty ? '<span class="dot" title="Waiting to sync"></span>' : ''}</div><div class="amt">${esc(fmt(e.amount))}</div><div class="meta"><span class="chip">${esc(e.category)}</span>${esc(e.time)}${e.note ? ' · ' + esc(e.note) : ''}</div></div>`;
   }
   $('list').innerHTML = html || '<div class="empty">Say your first expense above.</div>';
 
@@ -208,7 +216,7 @@ function preview() {
 function addParsed(r, text, overrides) {
   const now = new Date(); const d = new Date(now); d.setDate(d.getDate() + (r.dayOffset || 0));
   const e = Object.assign({id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), date: ymd(d), time: pad(now.getHours()) + ':' + pad(now.getMinutes()),
-    amount: r.amount, category: r.category, item: r.item, said: String(text || '').trim(), synced: false, dirty: true}, overrides || {});
+    amount: r.amount, category: r.category, item: r.item, note: r.note || '', said: String(text || '').trim(), synced: false, dirty: true}, overrides || {});
   entries.push(e); lastAdded = e.id; persist();
   const dd = new Date(e.date + 'T00:00'); view = {y: dd.getFullYear(), m: dd.getMonth()};
   render(); sync();
@@ -222,9 +230,12 @@ const undoStack = [];
 const newestFirst = list => list.slice().sort((a, b) => b.id.length - a.id.length || b.id.localeCompare(a.id)); // most recently logged first
 const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : (w.endsWith('y') ? '' : 's'));
 const entriesWord = n => n === 1 ? '1 entry' : n + ' entries';
-const desc = e => `${spokenAmount(e.amount)} for ${e.item}`;
+const desc = e => (!e.item || P.normalize(e.item) === P.normalize(e.category) || /^(other|expense)$/i.test(e.item)) ? spokenAmount(e.amount) : `${spokenAmount(e.amount)} for ${e.item}`;
 const sumOf = list => list.reduce((s, e) => s + Number(e.amount), 0);
 function out(text, ok = true, expectReply = false) { return {text, ok, expectReply}; }
+const S = () => cfg.addr ? ', ' + cfg.addr : '';                 // ", sir"
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const cap = x => x.charAt(0).toUpperCase() + x.slice(1);
 
 function deleteList(list) {
   const ids = new Set(list.map(e => e.id));
@@ -241,8 +252,8 @@ function applyEdit(e, ch) {
   ch = Object.assign({}, ch);
   if (ch.dayOffset != null) { const d = new Date(); d.setDate(d.getDate() + ch.dayOffset); ch.date = ymd(d); }
   if (ch.date && e.synced && ch.date.slice(0, 7) !== e.date.slice(0, 7)) deletions.push({id: e.id, date: e.date});
-  for (const k of ['amount', 'category', 'item', 'date']) if (ch[k] != null && ch[k] !== '') e[k] = k === 'amount' ? Number(ch[k]) : ch[k];
-  if (ch.category && ch.category !== old.category && e.item) rules[e.item.toLowerCase()] = ch.category; // learn it
+  for (const k of ['amount', 'category', 'item', 'date', 'note']) if (ch[k] != null && ch[k] !== '') e[k] = k === 'amount' ? Number(ch[k]) : ch[k];
+  if (ch.category && ch.category !== old.category && e.item && !/^(other|expense)$/i.test(e.item) && e.item.toLowerCase() !== old.category.toLowerCase()) rules[e.item.toLowerCase()] = ch.category; // learn it (only for real item names)
   e.dirty = true;
   return old;
 }
@@ -256,19 +267,21 @@ async function handle(text) {
   const it = C.interpret(text, {pending: !!pending, rules, categories: allCats()});
   if (it.type !== 'confirm' && it.type !== 'cancel') pending = null;
   switch (it.type) {
-    case 'confirm': { const p = pending; pending = null; return p ? p() : out('There was nothing to confirm.'); }
-    case 'cancel': return out('Okay, cancelled. Nothing was changed.');
-    case 'help': return out('You can say: spent 80 taka on expressway. Delete the last entry. Change it to 100. Move it to food. That was yesterday. How much did I spend this month on food? What was my biggest expense? From now on put steering under car. Delete all entries. Or just say undo.');
-    case 'undo': { const u = undoStack.pop(); if (!u) return out('There is nothing to undo.'); u.undo(); return out('Undone. ' + u.label); }
+    case 'confirm': { const p = pending; pending = null; return p ? p() : out(`There's nothing awaiting confirmation${S()}.`); }
+    case 'cancel': return out(`Very well${S()}. Nothing has been changed.`);
+    case 'help': return out(`I can log expenses, correct or remove them, attach notes, and tell you where the money went${S()}. Try: spent 80 on the expressway. Change it to 100. Move it to Car. The note is radiator fan motors. How much this month? Delete the last entry. Or simply, undo.`);
+    case 'undo': { const u = undoStack.pop(); if (!u) return out(`Nothing to undo${S()}.`); u.undo(); return out(`Reversed${S()}. ` + u.label); }
     case 'add': {
       const e = addParsed(it.parsed, text);
       undoStack.push({label: `Removed ${desc(e)}.`, undo: () => deleteList([e])});
-      toast(`Got it — ${fmt(e.amount)} for ${e.item}, under ${e.category}`);
-      return out(`Got it. ${desc(e)}, under ${e.category}${it.parsed.dayOffset ? ', yesterday' : ''}.`);
+      toast(`${fmt(e.amount)} · ${e.item} · ${e.category}`);
+      const when = it.parsed.dayOffset ? ', dated yesterday' : '';
+      const noteBit = e.note ? ' Note attached.' : '';
+      return out(pick([`Logged${S()}. ${desc(e)}, under ${e.category}${when}.`, `Done${S()}. ${cap(desc(e))}, filed under ${e.category}${when}.`, `Noted${S()}. ${cap(desc(e))}, in ${e.category}${when}.`]) + noteBit);
     }
     case 'rule': {
       rules[it.keyword.toLowerCase()] = it.category; persist(); render();
-      return out(`Okay. From now on, ${it.keyword} goes under ${it.category}.`);
+      return out(`Understood${S()}. ${cap(it.keyword)} goes under ${it.category} from now on.`);
     }
     case 'delete': {
       let list;
@@ -276,39 +289,40 @@ async function handle(text) {
       else if (it.scope === 'lastN') list = newestFirst(entries).slice(0, it.n);
       else if (it.scope === 'all') list = C.select(entries, it);
       else { const e = findTarget(it); list = e ? [e] : []; }
-      if (!list.length) return out(entries.length ? "I couldn't find a matching entry." : 'There are no entries to delete.', false);
+      if (!list.length) return out(entries.length ? `I'm afraid I can't find a matching entry${S()}.` : `There's nothing to delete${S()}.`, false);
       const snap = list.map(e => Object.assign({}, e));
       const what = list.length === 1 ? desc(list[0]) : entriesWord(list.length) + ` totalling ${spokenAmount(sumOf(list))}`;
-      const run = () => { deleteList(list); undoStack.push({label: `Brought back ${list.length === 1 ? desc(snap[0]) : entriesWord(snap.length)}.`, undo: () => restoreList(snap)}); return out(`Deleted ${what}. Say undo if that was a mistake.`); };
+      const run = () => { deleteList(list); undoStack.push({label: `Brought back ${list.length === 1 ? desc(snap[0]) : entriesWord(snap.length)}.`, undo: () => restoreList(snap)}); return out(`Done${S()}. Removed ${what}. Say undo if you change your mind.`); };
       if (list.length === 1 && it.scope !== 'all') return run();
       pending = run;
       const scope = [it.category ? 'in ' + it.category : '', it.time ? 'from ' + it.time.label : ''].filter(Boolean).join(' ');
-      return out(`That will delete ${what}${scope ? ' ' + scope : ''}. Should I go ahead? Say yes or no.`, true, true);
+      return out(`That would remove ${what}${scope ? ' ' + scope : ''}. Shall I proceed${S()}?`, true, true);
     }
     case 'edit': {
       const e = findTarget(it);
-      if (!e) return out("I couldn't find that entry to change.", false);
+      if (!e) return out(`I'm afraid I can't find that entry${S()}.`, false);
       const old = applyEdit(e, it.changes);
       persist(); render(); sync();
       undoStack.push({label: `Changed it back to ${desc(old)}.`, undo: () => { Object.assign(e, old, {dirty: true}); persist(); render(); sync(); }});
       const when = it.changes.dayOffset === -1 ? ', dated yesterday' : '';
-      return out(`Updated. It's now ${desc(e)}, under ${e.category}${when}.`);
+      if (it.changes.note && Object.keys(it.changes).length === 1) return out(`Note added${S()}. ${cap(desc(e))}, ${e.category}: ${e.note}.`);
+      return out(pick([`Done${S()}. It's now ${desc(e)}, under ${e.category}${when}.`, `Corrected${S()}. ${cap(desc(e))}, under ${e.category}${when}.`]));
     }
     case 'query': {
-      if (it.what === 'last') { const e = newestFirst(entries)[0]; return out(e ? `Your last entry was ${desc(e)}, under ${e.category}.` : 'You have no entries yet.'); }
+      if (it.what === 'last') { const e = newestFirst(entries)[0]; return out(e ? `Your last entry was ${desc(e)}, under ${e.category}${e.note ? ', note: ' + e.note : ''}.` : `No entries yet${S()}.`); }
       let list = entries.filter(e => it.time.test(e.date));
       if (it.category) list = list.filter(e => e.category === it.category);
       if (it.words && it.words.length) { const byCat = P.categorize(it.words.join(' '), rules, allCats()); const m = C.findMatches(list, it.words, null, null); list = m.length ? m : (byCat !== 'Other' ? list.filter(e => e.category === byCat) : []); }
       const label = (it.category ? ' on ' + it.category : (it.words && it.words.length ? ' on ' + it.words.join(' ') : '')) + ' ' + it.time.label;
-      if (!list.length) return out(`You have no expenses${label}.`);
-      if (it.what === 'count') return out(`You have ${entriesWord(list.length)}${label}.`);
-      if (it.what === 'biggest') { const b = list.reduce((a, e) => Number(e.amount) > Number(a.amount) ? e : a); return out(`Your biggest expense${label} was ${desc(b)}, on ${new Date(b.date + 'T00:00').toLocaleDateString('en-GB', {day: 'numeric', month: 'long'})}.`); }
+      if (!list.length) return out(`Nothing recorded${label}${S()}.`);
+      if (it.what === 'count') return out(`${cap(entriesWord(list.length))}${label}${S()}.`);
+      if (it.what === 'biggest') { const b = list.reduce((a, e) => Number(e.amount) > Number(a.amount) ? e : a); return out(`Your largest expense${label} was ${desc(b)}, on ${new Date(b.date + 'T00:00').toLocaleDateString('en-GB', {day: 'numeric', month: 'long'})}.`); }
       if (it.what === 'breakdown') {
         const by = {}; list.forEach(e => by[e.category] = (by[e.category] || 0) + Number(e.amount));
         const top = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([c, v]) => `${c} ${spokenAmount(v)}`).join(', ');
-        return out(`${it.time.label[0].toUpperCase() + it.time.label.slice(1)} you spent ${spokenAmount(sumOf(list))} in total. ${top}.`);
+        return out(`${cap(it.time.label)}, ${spokenAmount(sumOf(list))} in total${S()}. ${top}.`);
       }
-      return out(`You spent ${spokenAmount(sumOf(list))}${label}, across ${entriesWord(list.length)}.`);
+      return out(`You've spent ${spokenAmount(sumOf(list))}${label}${S()}, across ${entriesWord(list.length)}.`);
     }
     default: return await askAI(text);
   }
@@ -316,7 +330,7 @@ async function handle(text) {
 
 // Anything the built-in commands don't cover goes to the AI (if set up in the Google Sheet script)
 async function askAI(text) {
-  const fallback = out("Sorry, I didn't get that. Say 'what can you do' to hear examples.", false);
+  const fallback = out(`I'm afraid I didn't catch that${S()}. Try again, or ask what I can do.`, false);
   if (!cfg.url || !navigator.onLine) return fallback;
   try {
     const compact = newestFirst(entries).slice(0, 300).map(e => [e.id, e.date, e.amount, e.category, e.item].join('|')).join('\n');
@@ -326,7 +340,7 @@ async function askAI(text) {
     clearTimeout(tm);
     const r = await res.json();
     if (r.ok && r.say == null && r.ops == null) r.ok = false, r.error = 'no-ai'; // older sheet script without AI mode
-    if (!r.ok) return r.error === 'no-ai' ? out("Sorry, I didn't get that. Say 'what can you do' for examples — or turn on AI mode for free-form requests.", false) : fallback;
+    if (!r.ok) return r.error === 'no-ai' ? out(`I'm afraid I didn't catch that${S()}. Try again, or ask what I can do.`, false) : fallback;
     const ops = Array.isArray(r.ops) ? r.ops : [];
     const run = () => {
       const snapAll = entries.map(e => Object.assign({}, e)), rules0 = Object.assign({}, rules);
@@ -345,7 +359,7 @@ async function askAI(text) {
         persist(); render(); sync();
       }});
       persist(); render(); sync();
-      return out(r.say || 'Done.');
+      return out(r.say || `Done${S()}.`);
     };
     const delCount = ops.filter(o => o.op === 'delete').reduce((n, o) => n + (o.ids || []).length, 0);
     if (delCount > 1) { pending = run; return out(`${r.say || ''} That deletes ${entriesWord(delCount)}. Should I go ahead? Say yes or no.`.trim(), true, true); }
@@ -370,9 +384,10 @@ function reply(text, ok) {
   try {
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
-    const v = speechSynthesis.getVoices().find(v => v.lang === 'en-IN') || speechSynthesis.getVoices().find(v => v.lang.startsWith('en'));
+    const want = cfg.voice || 'en-GB', vs = speechSynthesis.getVoices().filter(v => v.lang.replace('_', '-').startsWith(want));
+    const v = vs.find(v => /male|daniel|arthur|george|oliver|rishi|uk english male/i.test(v.name) && !/female/i.test(v.name)) || vs.find(v => v.localService) || vs[0] || speechSynthesis.getVoices().find(v => v.lang.startsWith('en'));
     if (v) u.voice = v;
-    u.lang = v ? v.lang : 'en-IN'; u.rate = 1.05;
+    u.lang = v ? v.lang : want; u.rate = 1.0; u.pitch = 0.9;
     speechSynthesis.speak(u);
   } catch (e) {}
 }
@@ -411,7 +426,7 @@ async function sync() {
   try {
     const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 20000);
     const res = await fetch(cfg.url, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, signal: ctl.signal,
-      body: JSON.stringify({secret: cfg.secret, add: adds.map(({id, date, time, amount, category, item, said}) => ({id, date, time, amount, category, item, said})), del: dels})});
+      body: JSON.stringify({secret: cfg.secret, add: adds.map(({id, date, time, amount, category, item, said, note}) => ({id, date, time, amount, category, item, said, note: note || ''})), del: dels})});
     clearTimeout(t);
     const out = await res.json();
     if (!out.ok) throw new Error(out.error || 'Sheet refused the update');
@@ -433,7 +448,7 @@ $('undo').onclick = () => { $('toast').style.display = 'none'; converse('undo', 
 $('list').addEventListener('click', ev => {
   const row = ev.target.closest('.e'); if (!row) return;
   editing = entries.find(e => e.id === row.dataset.id); if (!editing) return;
-  $('eAmt').value = editing.amount; $('eDate').value = editing.date; $('eItem').value = editing.item; $('eCat').value = editing.category;
+  $('eAmt').value = editing.amount; $('eDate').value = editing.date; $('eItem').value = editing.item; $('eCat').value = editing.category; $('eNote').value = editing.note || '';
   $('edit').classList.add('open');
 });
 $('eClose').onclick = () => $('edit').classList.remove('open');
@@ -442,9 +457,9 @@ $('eSave').onclick = () => {
   if (!editing) return;
   const amt = parseFloat($('eAmt').value); if (!(amt > 0)) { $('eAmt').focus(); return; }
   const cat = $('eCat').value.trim() || 'Other';
-  if (cat !== editing.category && editing.item) rules[editing.item.toLowerCase()] = cat; // remember for next time
+  if (cat !== editing.category && editing.item && !/^(other|expense)$/i.test(editing.item) && editing.item.toLowerCase() !== editing.category.toLowerCase()) rules[editing.item.toLowerCase()] = cat; // remember for next time
   if (editing.synced && $('eDate').value.slice(0, 7) !== editing.date.slice(0, 7)) deletions.push({id: editing.id, date: editing.date}); // moved month
-  Object.assign(editing, {amount: amt, date: $('eDate').value || editing.date, item: $('eItem').value.trim() || cat, category: cat, dirty: true});
+  Object.assign(editing, {amount: amt, date: $('eDate').value || editing.date, item: $('eItem').value.trim() || cat, category: cat, note: $('eNote').value.trim(), dirty: true});
   persist(); $('edit').classList.remove('open'); render(); sync();
 };
 
@@ -458,6 +473,10 @@ if (location.hash.startsWith('#cfg=')) {
 }
 $('url').value = cfg.url; $('secret').value = cfg.secret; $('talk').checked = cfg.talk; $('autoL').checked = cfg.autoListen;
 $('autoL').onchange = () => { cfg.autoListen = $('autoL').checked; save('tl.cfg', cfg); };
+$('addr').value = cfg.addr; $('voiceSel').value = cfg.voice; $('hearSel').value = cfg.hear;
+$('addr').onchange = () => { cfg.addr = $('addr').value.trim(); save('tl.cfg', cfg); };
+$('voiceSel').onchange = () => { cfg.voice = $('voiceSel').value; save('tl.cfg', cfg); reply(`Voice changed${S()}. How do I sound?`, true); };
+$('hearSel').onchange = () => { cfg.hear = $('hearSel').value; save('tl.cfg', cfg); };
 $('talk').onchange = () => { cfg.talk = $('talk').checked; save('tl.cfg', cfg); if (cfg.talk) reply('Okay, I will confirm out loud.', true); };
 if (window.speechSynthesis) speechSynthesis.getVoices(); // warm up voice list
 if (!cfg.url) $('setup').open = true;
@@ -489,7 +508,15 @@ function hfShow(title, text, on) {
   $('hfTitle').textContent = title; $('hfText').textContent = text || '';
 }
 function hfHide() { $('hf').classList.remove('show', 'on'); clearTimeout(hfTimer); if (rec) try { rec.abort(); } catch (e) {} }
-function listen(handsFree) {
+let retries = 0;
+// Of the recogniser's guesses, use the first one that reads as a real command
+function bestGuess(r) {
+  const alts = Array.from({length: r.length}, (_, i) => r[i].transcript).filter(Boolean);
+  for (const a of alts) { const it = C.interpret(a, {pending: !!pending, rules, categories: allCats()}); if (it.type !== 'unknown') return a; }
+  return alts[0];
+}
+function listen(handsFree, isRetry) {
+  if (!isRetry) retries = 0;
   if (!SR) { if (handsFree) return; toast('Voice not supported here — use the keyboard mic'); return; }
   if (rec) { try { rec.stop(); } catch (e) {} return; }
   if (!navigator.onLine) {
@@ -499,7 +526,7 @@ function listen(handsFree) {
   }
   lastListen = Date.now();
   let heard = '', logged = false;
-  rec = new SR(); rec.lang = 'en-IN'; rec.interimResults = true; rec.maxAlternatives = 1;
+  rec = new SR(); rec.lang = cfg.hear || 'en-IN'; rec.interimResults = true; rec.maxAlternatives = 5;
   $('mic').classList.add('on');
   hfShow('Listening…', '', true);
   rec.onresult = async ev => {
@@ -507,7 +534,9 @@ function listen(handsFree) {
     $('hfText').textContent = heard;
     if (r.isFinal) {
       logged = true; $('hfTitle').textContent = 'Working…';
+      heard = bestGuess(r) || heard; $('hfText').textContent = heard;
       const res = await converse(heard, true);
+      if (!res.ok && retries < 1 && !/can't find|nothing/i.test(res.text)) { retries++; hfShow('Once more?', `Heard: "${heard}"`); hfTimer = setTimeout(() => listen(true, true), Math.min(6000, 1400 + res.text.length * 55)); return; }
       hfShow(res.ok ? (res.expectReply ? 'Confirm?' : 'Done ✓') : 'Hmm', res.text);
       const wait = Math.min(9000, 1200 + res.text.length * 55);
       if (res.expectReply) hfTimer = setTimeout(() => listen(true), wait);   // listen for "yes" / "no"
@@ -516,7 +545,7 @@ function listen(handsFree) {
   };
   rec.onerror = ev => {
     if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') hfShow('Tap the mic to start', 'Chrome needs one tap the first time to allow the microphone.');
-    else if (ev.error === 'no-speech') hfShow("I didn't hear anything", 'Tap the mic and say it again.');
+    else if (ev.error === 'no-speech') { if (retries < 1) { retries++; hfShow('Listening…', 'Go ahead…', true); setTimeout(() => listen(true, true), 300); } else hfShow("I didn't hear anything", 'Tap the mic and say it again.'); }
     else if (ev.error !== 'aborted') hfShow('Voice not available', 'Use the mic on your keyboard instead.');
   };
   rec.onend = () => { rec = null; $('mic').classList.remove('on'); $('hf').classList.remove('on'); if (!logged && !heard && $('hfTitle').textContent === 'Listening…') hfShow("I didn't hear anything", 'Tap the mic and say it again.'); };
