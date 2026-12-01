@@ -1,5 +1,5 @@
 // Keeps the app working with no internet: serve from cache, refresh cache in the background.
-const CACHE = 'taka-log-v3';
+const CACHE = 'taka-log-v4';
 const FILES = ['./', './index.html', './parser.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

@@ -59,7 +59,16 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
 #edit.open{transform:none;visibility:visible}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:12px;display:none;gap:12px;align-items:center;z-index:6;max-width:92vw}
 #toast button{min-height:32px;background:none;color:inherit;text-decoration:underline;padding:0 4px}
-@media(prefers-reduced-motion:reduce){#edit{transition:none}}
+#hf{position:fixed;inset:0;background:var(--g);color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;z-index:7}
+#hf.show{display:flex}
+#hfRing{width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.15);display:grid;place-items:center;border:0;color:#fff}
+#hf.on #hfRing{animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.08);background:rgba(255,255,255,.28)}}
+#hfTitle{font-size:26px;font-weight:700;margin:0}
+#hfText{font-size:20px;min-height:30px;margin:0;max-width:30ch}
+#hfHint{font-size:15px;opacity:.85;margin:0}
+#hfClose{background:rgba(255,255,255,.18);color:#fff;margin-top:8px}
+@media(prefers-reduced-motion:reduce){#edit{transition:none}#hf.on #hfRing{animation:none}}
 </style>
 </head>
 <body>
@@ -96,6 +105,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
       <div class="row" style="margin-top:10px"><button class="pri" id="saveCfg" type="button">Save &amp; test</button><button class="sec" id="syncNow" type="button">Sync now</button></div>
       <div class="prev" id="cfgMsg"></div>
       <label class="chk"><input type="checkbox" id="talk"> Say it back out loud ("Got it, 80 taka, Tolls")</label>
+      <label class="chk"><input type="checkbox" id="autoL"> Start listening as soon as the app opens (for Bixby / side button)</label>
       <label>Your word → category rules</label>
       <div class="row"><input id="rKw" placeholder="word, e.g. steering"><input id="rCat" placeholder="category" list="catList"></div>
       <button class="sec" id="addRule" type="button" style="width:100%;margin-top:8px">Add rule</button>
@@ -110,6 +120,13 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
   <input id="eItem" style="margin-top:8px" aria-label="Item">
   <input id="eCat" style="margin-top:8px" list="catList" aria-label="Category">
   <div class="row" style="margin-top:10px"><button class="pri" id="eSave" style="flex:1">Save</button><button class="sec" id="eDel">Delete</button><button class="sec" id="eClose">Close</button></div>
+</div>
+<div id="hf" role="dialog" aria-label="Listening">
+  <button id="hfRing" aria-label="Tap to speak again"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+  <p id="hfTitle">Listening…</p>
+  <p id="hfText"></p>
+  <p id="hfHint">Say it like "80 taka expressway toll"</p>
+  <button id="hfClose">Close</button>
 </div>
 <datalist id="catList"></datalist>
 <div id="toast"><span id="toastMsg"></span><button id="undo">Undo</button></div>
@@ -131,7 +148,7 @@ function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch 
 let entries = load('tl.entries', []);   // {id,date,time,amount,category,item,said,synced,dirty}
 let deletions = load('tl.dels', []);    // {id,date}
 let rules = load('tl.rules', {});       // keyword -> category
-let cfg = Object.assign({url: '', secret: '', talk: true}, load('tl.cfg', {}));
+let cfg = Object.assign({url: '', secret: '', talk: true, autoListen: true}, load('tl.cfg', {}));
 let view = (() => { const d = new Date(); return {y: d.getFullYear(), m: d.getMonth()}; })();
 let editing = null, lastAdded = null, syncing = false, syncErr = '';
 
@@ -199,6 +216,7 @@ function addFromText(text) {
 // Spoken + buzz confirmation. Android's built-in voice works offline.
 function reply(text, ok) {
   try { navigator.vibrate && navigator.vibrate(ok ? 40 : [60, 60, 60]); } catch (e) {}
+  chime(ok);
   if (!cfg.talk || !window.speechSynthesis) return;
   try {
     speechSynthesis.cancel();
@@ -207,6 +225,17 @@ function reply(text, ok) {
     if (v) u.voice = v;
     u.lang = v ? v.lang : 'en-IN'; u.rate = 1.05;
     speechSynthesis.speak(u);
+  } catch (e) {}
+}
+let actx;
+function chime(ok) { // short tone, so there's feedback even if the spoken reply is blocked
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    const t = actx.currentTime, notes = ok ? [660, 880] : [440, 330];
+    notes.forEach((f, i) => { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = f; o.connect(g); g.connect(actx.destination);
+      g.gain.setValueAtTime(0.0001, t + i * 0.13); g.gain.exponentialRampToValueAtTime(0.25, t + i * 0.13 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.13 + 0.12);
+      o.start(t + i * 0.13); o.stop(t + i * 0.13 + 0.13); });
   } catch (e) {}
 }
 function spokenAmount(n) { return Number(n).toLocaleString('en-IN', {maximumFractionDigits: 2}) + ' taka'; }
@@ -278,7 +307,8 @@ if (location.hash.startsWith('#cfg=')) {
   } catch (e) {}
   history.replaceState(null, '', location.pathname);
 }
-$('url').value = cfg.url; $('secret').value = cfg.secret; $('talk').checked = cfg.talk;
+$('url').value = cfg.url; $('secret').value = cfg.secret; $('talk').checked = cfg.talk; $('autoL').checked = cfg.autoListen;
+$('autoL').onchange = () => { cfg.autoListen = $('autoL').checked; save('tl.cfg', cfg); };
 $('talk').onchange = () => { cfg.talk = $('talk').checked; save('tl.cfg', cfg); if (cfg.talk) reply('Okay, I will confirm out loud.', true); };
 if (window.speechSynthesis) speechSynthesis.getVoices(); // warm up voice list
 if (!cfg.url) $('setup').open = true;
@@ -302,22 +332,54 @@ $('copyCsv').onclick = async () => {
   try { await navigator.clipboard.writeText(csv); toast('Copied CSV'); } catch (e) { toast('Copy not allowed here'); }
 };
 
-// Optional online mic (Chrome's speech service needs internet; Gboard's mic works offline)
+// Voice: in-app recognition (needs internet) — hands-free when the app is opened by Bixby or the side button.
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-if (SR) {
-  $('mic').hidden = false;
-  let rec = null;
-  $('mic').onclick = () => {
-    if (rec) { rec.stop(); return; }
-    if (!navigator.onLine) { toast('Offline — use the mic on your keyboard instead'); $('say').focus(); return; }
-    rec = new SR(); rec.lang = 'en-IN'; rec.interimResults = true;
-    $('mic').classList.add('on');
-    rec.onresult = ev => { const r = ev.results[ev.results.length - 1]; $('say').value = r[0].transcript; preview(); if (r.isFinal && addFromText(r[0].transcript)) { $('say').value = ''; preview(); } };
-    rec.onerror = () => toast('Voice not available — use the keyboard mic');
-    rec.onend = () => { rec = null; $('mic').classList.remove('on'); };
-    rec.start();
-  };
+let rec = null, lastListen = 0, hfTimer;
+function hfShow(title, text, on) {
+  $('hf').classList.add('show'); $('hf').classList.toggle('on', !!on);
+  $('hfTitle').textContent = title; $('hfText').textContent = text || '';
 }
+function hfHide() { $('hf').classList.remove('show', 'on'); clearTimeout(hfTimer); if (rec) try { rec.abort(); } catch (e) {} }
+function listen(handsFree) {
+  if (!SR) { if (handsFree) return; toast('Voice not supported here — use the keyboard mic'); return; }
+  if (rec) { try { rec.stop(); } catch (e) {} return; }
+  if (!navigator.onLine) {
+    if (handsFree) { hfShow('No internet', 'Tap the box and use the mic on your keyboard instead.'); reply('No internet. Use the keyboard mic.', false); hfTimer = setTimeout(hfHide, 4000); }
+    else { toast('Offline — use the mic on your keyboard instead'); $('say').focus(); }
+    return;
+  }
+  lastListen = Date.now();
+  let heard = '', logged = false;
+  rec = new SR(); rec.lang = 'en-IN'; rec.interimResults = true; rec.maxAlternatives = 1;
+  $('mic').classList.add('on');
+  hfShow('Listening…', '', true);
+  rec.onresult = ev => {
+    const r = ev.results[ev.results.length - 1]; heard = r[0].transcript;
+    $('hfText').textContent = heard;
+    if (r.isFinal) {
+      logged = addFromText(heard);
+      if (logged) { const e = entries.find(x => x.id === lastAdded); hfShow('Got it ✓', e ? `${fmt(e.amount)} · ${e.item} · ${e.category}` : heard); $('say').value = ''; preview(); hfTimer = setTimeout(hfHide, 2500); }
+      else { hfShow("Didn't catch an amount", `Heard: "${heard}". Tap the mic to try again.`); }
+    }
+  };
+  rec.onerror = ev => {
+    if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') hfShow('Tap the mic to start', 'Chrome needs one tap the first time to allow the microphone.');
+    else if (ev.error === 'no-speech') hfShow("I didn't hear anything", 'Tap the mic and say it again.');
+    else if (ev.error !== 'aborted') hfShow('Voice not available', 'Use the mic on your keyboard instead.');
+  };
+  rec.onend = () => { rec = null; $('mic').classList.remove('on'); $('hf').classList.remove('on'); if (!logged && !heard && $('hfTitle').textContent === 'Listening…') hfShow("I didn't hear anything", 'Tap the mic and say it again.'); };
+  try { rec.start(); } catch (e) { rec = null; hfShow('Tap the mic to start', ''); }
+}
+if (SR) $('mic').hidden = false;
+$('mic').onclick = () => listen(false);
+$('hfRing').onclick = () => listen(true);
+$('hfClose').onclick = hfHide;
+
+// Opened as an installed app (by Bixby, the side button or the icon)? Start listening straight away.
+const standalone = matchMedia('(display-mode: standalone)').matches || new URLSearchParams(location.search).has('listen');
+function autoListen() { if (cfg.autoListen && standalone && !document.hidden && Date.now() - lastListen > 3000) listen(true); }
+setTimeout(autoListen, 400);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(autoListen, 300); else hfHide(); });
 
 window.addEventListener('online', sync);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
