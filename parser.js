@@ -54,7 +54,7 @@
       for (; j < tokens.length; j++) {
         const w = tokens[j];
         if (/^\d+(\.\d+)?$/.test(w)) {
-          if (sawDigit || lastKind === 'word') break; // "80 150" are two separate numbers
+          if (sawDigit || lastKind) break; // "80 150" or "one 145000" are separate numbers
           cur += parseFloat(w); sawDigit = true; lastKind = 'digit';
         } else if (w in ONES && !(w === 'a' && j > i)) {
           if (lastKind === 'digit' || lastKind === 'ones') break;

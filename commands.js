@@ -1,0 +1,168 @@
+/* Taka Log command understanding — works offline.
+   interpret(text, ctx) -> an intent the app carries out:
+   {type:'add'} | {type:'delete', ...} | {type:'edit', ...} | {type:'query', ...} | {type:'rule'} |
+   {type:'undo'} | {type:'confirm'} | {type:'cancel'} | {type:'help'} | {type:'unknown'} */
+(function (root) {
+  const P = root.ExpenseParser || (typeof require !== 'undefined' ? require('./parser.js') : null);
+  const N = s => P.normalize(s);
+  const WORDNUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+  const STOP = new Set(['the', 'a', 'an', 'my', 'entry', 'entries', 'one', 'ones', 'expense', 'expenses', 'item', 'items', 'record', 'records', 'for', 'of', 'on', 'in', 'from', 'that', 'this', 'it', 'please', 'pls', 'hey', 'ok', 'okay', 'can', 'you', 'could', 'would', 'i', 'me', 'just', 'was', 'is', 'to', 'tk', 'taka', 'bdt', 'and', 'with', 'about', 'previous', 'last', 'latest', 'recent', 'entered', 'logged', 'added', 'spent', 'paid', 'all', 'every', 'everything', 'both', 'two', 'three', 'four', 'five', 'these', 'those', 'thing', 'things', 'stuff', 'ones', 'today', 'yesterday', 'month', 'week', 'this', 'entire', 'whole', 'list', 'sheet', 'data', 'under', 'category']);
+
+  const pad = n => String(n).padStart(2, '0');
+  const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+
+  // Time window mentioned in the text -> {label, test(dateStr)}
+  function timeFilter(t, now) {
+    now = now || new Date();
+    const today = ymd(now);
+    const y = new Date(now); y.setDate(y.getDate() - 1);
+    const mk = (now.getFullYear()) + '-' + pad(now.getMonth() + 1);
+    const lm = new Date(now.getFullYear(), now.getMonth() - 1, 1); const lmk = lm.getFullYear() + '-' + pad(lm.getMonth() + 1);
+    if (/\btoday\b|\btoday's\b/.test(t)) return { label: 'today', test: d => d === today };
+    if (/\byesterday\b/.test(t)) return { label: 'yesterday', test: d => d === ymd(y) };
+    if (/\b(this|past|last) (7 days|week)\b/.test(t)) { const w = new Date(now); w.setDate(w.getDate() - 6); const ws = ymd(w); return { label: 'the last 7 days', test: d => d >= ws && d <= today }; }
+    if (/\blast month\b|\bprevious month\b/.test(t)) return { label: 'last month', test: d => d.startsWith(lmk) };
+    if (/\bthis month\b|\bmonth so far\b/.test(t)) return { label: 'this month', test: d => d.startsWith(mk) };
+    for (let i = 0; i < 12; i++) if (new RegExp('\\b' + MONTHS[i] + '\\b').test(t)) {
+      let yr = now.getFullYear(); if (i > now.getMonth()) yr--; const k = yr + '-' + pad(i + 1);
+      return { label: MONTHS[i][0].toUpperCase() + MONTHS[i].slice(1), test: d => d.startsWith(k) };
+    }
+    if (/\b(all time|ever|overall|in total)\b/.test(t)) return { label: 'all time', test: () => true };
+    return null;
+  }
+
+  // Category explicitly named in the text (by its name, or a keyword that maps to it)
+  function categoryIn(t, ctx) {
+    const cats = (ctx.categories || []).concat(P.CATEGORIES);
+    let best = null;
+    for (const c of cats) { const n = N(c); if (n && new RegExp('\\b' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + 's?\\b').test(t) && (!best || n.length > N(best).length)) best = c; }
+    return best;
+  }
+
+  function firstNumber(t) {
+    const tokens = t.split(' ');
+    const m = t.match(/\b(\d+(?:\.\d+)?)\b/);
+    if (m) return parseFloat(m[1]);
+    const r = P.parse(t + ' tk'); return r.ok ? r.amount : null;
+  }
+
+  function contentWords(t, extraStop) {
+    return t.split(' ').filter(w => w && !STOP.has(w) && !(extraStop && extraStop.has(w)) && !/^\d/.test(w));
+  }
+
+  // Score entries against a spoken description ("the expressway one", "the 80 taka entry")
+  function findMatches(entries, words, amount, category) {
+    const scored = entries.map(e => {
+      let s = 0; const item = ' ' + N(e.item) + ' ' + N(e.said || '') + ' ';
+      if (amount != null && Number(e.amount) === amount) s += 3;
+      for (const w of words) if (item.includes(' ' + w + ' ') || item.includes(' ' + w + 's ') || N(e.category) === w) s += 2;
+      if (category && e.category === category) s += 1;
+      return { e, s };
+    }).filter(x => x.s > 0);
+    const top = Math.max(0, ...scored.map(x => x.s));
+    return scored.filter(x => x.s === top).map(x => x.e).sort((a, b) => (b.date + b.time + b.id).localeCompare(a.date + a.time + a.id));
+  }
+
+  function interpret(raw, ctx) {
+    ctx = ctx || {};
+    const t = N(raw).replace(/^(hey|hi|ok|okay|so|taka log|jarvis|friday)\b[ ,]*/g, '').trim();
+    if (!t) return { type: 'unknown' };
+
+    if (ctx.pending) {
+      if (/^(yes|yeah|yep|yup|sure|confirm|confirmed|do it|go ahead|ok|okay|correct|right|affirmative|please do)\b/.test(t)) return { type: 'confirm' };
+      if (/^(no|nope|nah|cancel|stop|don't|dont|never mind|nevermind|wait|abort)\b/.test(t)) return { type: 'cancel' };
+    }
+    if (/^(help|what can you do|what can i say|commands|how do i use (this|you))\b/.test(t)) return { type: 'help' };
+    if (/^(undo|undo (that|it|last|the last one|last entry|my last entry)|oops|revert( that)?|go back)$/.test(t)) return { type: 'undo' };
+
+    const isQuestion = /^(how much|how many|what|what's|whats|which|show|tell|give|total|sum|did i|have i|list|read)\b/.test(t) || /\?\s*$/.test(String(raw)) || /\bhow much\b/.test(t);
+    const delVerb = /\b(delete|remove|clear|erase|wipe|scratch|get rid of|drop|reset)\b/.test(t) || /^cancel (the|that|my|last)\b/.test(t);
+    const ruleVerb = /\b(always|from now on|in future|in the future|every time)\b/.test(t);
+    const editVerb = /\b(change|make|update|edit|correct|fix|set|move|put|rename|switch|should be|should have been|was actually|is actually|actually)\b/.test(t);
+
+    // ---- rules: "from now on put steering under car" / "always log uber as transport"
+    if (ruleVerb && !delVerb) {
+      const m = t.match(/(?:put|log|file|count|treat|make|mark|consider)?\s*([a-z][a-z '\-]*?)\s+(?:goes |go |should go |should be |is |are )?(?:under|as|in|into|to)\s+([a-z][a-z &\-]*?)(?:\s+category)?$/);
+      if (m) {
+        const kw = m[1].replace(/^(always|from now on|in (the )?future|every time)\s*/, '').replace(/^(put|log|file|count|treat|make|mark|consider)\s+/, '').trim();
+        const cat = m[2].trim();
+        if (kw && cat) return { type: 'rule', keyword: kw, category: (ctx.categories || []).concat(P.CATEGORIES).find(c => N(c) === cat) || cat.replace(/\b[a-z]/g, c => c.toUpperCase()) };
+      }
+    }
+
+    // ---- delete
+    if (delVerb && !isQuestion) {
+      const tf = timeFilter(t, ctx.now);
+      const cat = categoryIn(t.replace(/\b(delete|remove|clear|erase|wipe|entries|entry)\b/g, ' '), ctx);
+      const nM = t.match(/\blast (\d+|two|three|four|five|six|seven|eight|nine|ten) (entries|ones|expenses|items)\b/);
+      if (nM) return { type: 'delete', scope: 'lastN', n: WORDNUM[nM[1]] || parseInt(nM[1], 10) };
+      const delWords = contentWords(t.replace(/\b(delete|remove|clear|erase|wipe|scratch|get rid of|drop|reset)\b/g, ' ')).filter(w => !cat || (w !== N(cat) && w !== N(cat) + 's'));
+      const multi = /\b(all|every|everything|entire|whole|both|two|three|four|five|these|those)\b/.test(t) || /\b(entries|ones|things|expenses|items)\b/.test(t) || /\breset\b/.test(t);
+      if (multi) return { type: 'delete', scope: 'all', time: tf, category: cat, words: delWords, amount: /\d/.test(t) ? firstNumber(t) : null };
+      if (/\b(last|latest|that|it|recent|previous)\b/.test(t) && !/\b(entries|ones)\b/.test(t) && contentWords(t).length === 0) return { type: 'delete', scope: 'last' };
+      if (tf && contentWords(t).length === 0 && !cat) return { type: 'delete', scope: 'all', time: tf };
+      const words = contentWords(t.replace(/\b(delete|remove|clear|erase|wipe|scratch|get rid of|drop)\b/g, ' '));
+      const amount = /\d/.test(t) ? firstNumber(t) : null;
+      if (!words.length && amount == null && !cat) return { type: 'delete', scope: 'last' };
+      return { type: 'delete', scope: 'match', words, amount, category: cat, time: tf };
+    }
+
+    // ---- questions
+    if (isQuestion) {
+      const tf = timeFilter(t, ctx.now) || { label: 'this month', test: d => d.startsWith(ymd(ctx.now || new Date()).slice(0, 7)) };
+      const cat = categoryIn(t, ctx);
+      if (/\b(biggest|largest|highest|most expensive|top)\b/.test(t)) return { type: 'query', what: 'biggest', time: tf, category: cat };
+      if (/\b(break ?down|by category|categories|summary|summarize|where did my money go)\b/.test(t)) return { type: 'query', what: 'breakdown', time: tf };
+      if (/\b(last|latest|recent) (entry|expense|one|thing)\b|what did i (just )?(log|add)/.test(t)) return { type: 'query', what: 'last' };
+      if (/\bhow many\b/.test(t)) return { type: 'query', what: 'count', time: tf, category: cat };
+      const m = t.match(/\b(?:on|for)\s+([a-z][a-z \-]*?)(?:\s+(?:today|yesterday|this|last|in|so far)\b.*)?$/);
+      const words = !cat && m ? contentWords(m[1]) : [];
+      return { type: 'query', what: 'total', time: tf, category: cat, words };
+    }
+
+    // ---- edits: "change the last entry to 100", "move expressway to transport", "that was yesterday", "rename it to lunch"
+    if (editVerb || /^(it|that|the last one|last one) (was|is)\b/.test(t)) {
+      const changes = {};
+      let toPart = (t.match(/\b(?:to|be|was|is|as|into|under)\s+(.+)$/) || [])[1] || '';
+      let tt = t;
+      // "make the steering one 145000" / "set lunch 300" — amount at the end, no "to"
+      if (!toPart && /\b(make|set|change|update|correct|fix)\b/.test(t)) { const mm = t.match(/^(.*?)\s+(\d[\d.]*\s*(?:k|lakh|lac|thousand)?(?:\s*(?:tk|taka))?)$/); if (mm) { toPart = mm[2]; tt = mm[1] + ' to ' + mm[2]; } }
+      if (/\brename\b/.test(t)) { const r = t.match(/\bto\s+(.+)$/); if (r) changes.item = r[1].replace(/\b[a-z]/, c => c.toUpperCase()); }
+      if (/\byesterday\b/.test(toPart || t)) changes.dayOffset = -1; else if (/\btoday\b/.test(toPart)) changes.dayOffset = 0;
+      if (!changes.item) {
+        const amt = /\d|\b(hundred|thousand|lakh|k)\b/.test(toPart) ? P.parse(toPart + ' tk') : null;
+        if (amt && amt.ok) changes.amount = amt.amount;
+        const cat = categoryIn(toPart, ctx) || ((toPart.match(/\b(?:under|category)\s+([a-z][a-z &\-]*)$/) || [])[1] ? (toPart.match(/\b(?:under|category)\s+([a-z][a-z &\-]*)$/))[1].replace(/\b[a-z]/g, c => c.toUpperCase()) : null);
+        if (cat && !(amt && amt.ok && !/\b(under|category|as|into|move|put|switch)\b/.test(t))) changes.category = cat;
+        else if (cat && /\b(move|put|switch|under|category|as|into)\b/.test(t)) changes.category = cat;
+      }
+      if (Object.keys(changes).length) {
+        const before = tt.split(/\b(?:to|be|was|is|as|into|under)\b/)[0];
+        const words = contentWords(before.replace(/\b(change|make|update|edit|correct|fix|set|move|put|rename|switch|should|have|been|actually)\b/g, ' '));
+        const amount = /\d/.test(before) ? firstNumber(before) : null;
+        const target = (!words.length && amount == null) ? { scope: 'last' } : { scope: 'match', words, amount };
+        return Object.assign({ type: 'edit', changes }, target);
+      }
+    }
+
+    // ---- new expense
+    const r = P.parse(raw, { rules: ctx.rules, categories: ctx.categories });
+    if (r.ok && !isQuestion) return { type: 'add', parsed: r };
+    return { type: 'unknown' };
+  }
+
+  // Apply a filter to entries
+  function select(entries, intent, now) {
+    let list = entries.slice();
+    if (intent.time) list = list.filter(e => intent.time.test(e.date));
+    if (intent.category) list = list.filter(e => e.category === intent.category);
+    if (intent.amount != null) list = list.filter(e => Number(e.amount) === intent.amount);
+    if (intent.words && intent.words.length) list = findMatches(list, intent.words, null, null);
+    return list;
+  }
+
+  const api = { interpret, findMatches, select, timeFilter, ymd };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.TakaCommands = api;
+})(typeof self !== 'undefined' ? self : this);

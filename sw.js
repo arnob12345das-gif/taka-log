@@ -1,6 +1,6 @@
 // Keeps the app working with no internet: serve from cache, refresh the cache in the background.
-const CACHE = 'taka-log-v5';
-const FILES = ['./', './index.html', './parser.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const CACHE = 'taka-log-v6';
+const FILES = ['./', './index.html', './parser.js', './commands.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
   // cache:'reload' skips the browser's HTTP cache so a new version really is new
