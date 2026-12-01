@@ -2,7 +2,7 @@
    Works fully offline. Shared by the app (browser) and the tests (node). */
 (function (root) {
   const DEFAULT_RULES = {
-    Tolls: ['expressway', 'elevated expressway', 'toll', 'bridge toll', 'padma bridge', 'bridge', 'flyover', 'highway toll'],
+    Tolls: ['expressway', 'express way', 'express', 'expressway toll', 'expressway tolls', 'elevated expressway', 'toll', 'bridge toll', 'padma bridge', 'bridge', 'flyover', 'highway toll'],
     Transport: ['uber', 'pathao', 'obhai', 'rickshaw', 'cng', 'auto rickshaw', 'bus', 'metro', 'metro rail', 'train', 'taxi', 'ride', 'fare', 'launch', 'ferry', 'bus ticket', 'train ticket'],
     Fuel: ['fuel', 'petrol', 'octane', 'diesel', 'refuel', 'filling station', 'gas station', 'pump'],
     Car: ['car', 'steering', 'tyre', 'tire', 'tyres', 'mechanic', 'servicing', 'car service', 'car wash', 'parking', 'garage', 'spare parts', 'engine', 'brake', 'brakes', 'car battery', 'oil change', 'mobil', 'driver', 'driver salary', 'workshop'],
@@ -133,7 +133,8 @@
     let category;
     const known = opts.categories || [];
     if (forced) {
-      category = known.find(c => normalize(c) === forced) || Object.keys(DEFAULT_RULES).find(c => normalize(c) === forced) || titleCase(forced);
+      const byWord = categorize(forced, opts.rules, known);
+      category = known.find(c => normalize(c) === forced) || Object.keys(DEFAULT_RULES).find(c => normalize(c) === forced) || (byWord !== 'Other' ? byWord : titleCase(forced));
     } else {
       category = categorize(item || s, opts.rules, known);
     }

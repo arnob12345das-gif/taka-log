@@ -6,7 +6,7 @@
   const P = root.ExpenseParser || (typeof require !== 'undefined' ? require('./parser.js') : null);
   const N = s => P.normalize(s);
   const WORDNUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
-  const STOP = new Set(['the', 'a', 'an', 'my', 'entry', 'entries', 'one', 'ones', 'expense', 'expenses', 'item', 'items', 'record', 'records', 'for', 'of', 'on', 'in', 'from', 'that', 'this', 'it', 'please', 'pls', 'hey', 'ok', 'okay', 'can', 'you', 'could', 'would', 'i', 'me', 'just', 'was', 'is', 'to', 'tk', 'taka', 'bdt', 'and', 'with', 'about', 'previous', 'last', 'latest', 'recent', 'entered', 'logged', 'added', 'spent', 'paid', 'all', 'every', 'everything', 'both', 'two', 'three', 'four', 'five', 'these', 'those', 'thing', 'things', 'stuff', 'ones', 'today', 'yesterday', 'month', 'week', 'this', 'entire', 'whole', 'list', 'sheet', 'data', 'under', 'category']);
+  const STOP = new Set(['the', 'a', 'an', 'my', 'entry', 'entries', 'one', 'ones', 'expense', 'expenses', 'item', 'items', 'record', 'records', 'for', 'of', 'on', 'in', 'from', 'that', 'this', 'it', 'please', 'pls', 'hey', 'ok', 'okay', 'can', 'you', 'could', 'would', 'i', 'me', 'just', 'was', 'is', 'to', 'tk', 'taka', 'bdt', 'and', 'with', 'about', 'said', 'say', 'told', 'mentioned', 'previous', 'last', 'latest', 'recent', 'entered', 'logged', 'added', 'spent', 'paid', 'all', 'every', 'everything', 'both', 'two', 'three', 'four', 'five', 'these', 'those', 'thing', 'things', 'stuff', 'ones', 'today', 'yesterday', 'month', 'week', 'this', 'entire', 'whole', 'list', 'sheet', 'data', 'under', 'category']);
 
   const pad = n => String(n).padStart(2, '0');
   const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -79,7 +79,7 @@
     const isQuestion = /^(how much|how many|what|what's|whats|which|show|tell|give|total|sum|did i|have i|list|read)\b/.test(t) || /\?\s*$/.test(String(raw)) || /\bhow much\b/.test(t);
     const delVerb = /\b(delete|remove|clear|erase|wipe|scratch|get rid of|drop|reset)\b/.test(t) || /^cancel (the|that|my|last)\b/.test(t);
     const ruleVerb = /\b(always|from now on|in future|in the future|every time)\b/.test(t);
-    const editVerb = /\b(change|make|update|edit|correct|fix|set|move|put|rename|switch|should be|should have been|was actually|is actually|actually)\b/.test(t);
+    const editVerb = /\b(change|make|update|edit|correct|fix|set|move|put|rename|switch|should be|should have been|should go|should have gone|goes|belongs|was actually|is actually|actually|meant)\b/.test(t);
 
     // ---- rules: "from now on put steering under car" / "always log uber as transport"
     if (ruleVerb && !delVerb) {
@@ -133,13 +133,14 @@
       if (!changes.item) {
         const amt = /\d|\b(hundred|thousand|lakh|k)\b/.test(toPart) ? P.parse(toPart + ' tk') : null;
         if (amt && amt.ok) changes.amount = amt.amount;
-        const cat = categoryIn(toPart, ctx) || ((toPart.match(/\b(?:under|category)\s+([a-z][a-z &\-]*)$/) || [])[1] ? (toPart.match(/\b(?:under|category)\s+([a-z][a-z &\-]*)$/))[1].replace(/\b[a-z]/g, c => c.toUpperCase()) : null);
+        const kwCat = toPart && /\b(under|category|in|as|into|to)\b/.test(t) ? P.categorize(toPart, ctx.rules, ctx.categories) : 'Other';
+        const cat = categoryIn(toPart, ctx) || (kwCat !== 'Other' ? kwCat : null) || ((toPart.match(/\b(?:under|category)\s+([a-z][a-z &\-]*)$/) || [])[1] ? (toPart.match(/\b(?:under|category)\s+([a-z][a-z &\-]*)$/))[1].replace(/\b[a-z]/g, c => c.toUpperCase()) : null);
         if (cat && !(amt && amt.ok && !/\b(under|category|as|into|move|put|switch)\b/.test(t))) changes.category = cat;
         else if (cat && /\b(move|put|switch|under|category|as|into)\b/.test(t)) changes.category = cat;
       }
       if (Object.keys(changes).length) {
-        const before = tt.split(/\b(?:to|be|was|is|as|into|under)\b/)[0];
-        const words = contentWords(before.replace(/\b(change|make|update|edit|correct|fix|set|move|put|rename|switch|should|have|been|actually)\b/g, ' '));
+        const before = tt.split(/\b(?:to|be|was|as|into|under|should|goes|belongs)\b/)[0];
+        const words = contentWords(before.replace(/\b(change|make|update|edit|correct|fix|set|move|put|rename|switch|should|have|been|actually|is|go|gone|meant)\b/g, ' '));
         const amount = /\d/.test(before) ? firstNumber(before) : null;
         const target = (!words.length && amount == null) ? { scope: 'last' } : { scope: 'match', words, amount };
         return Object.assign({ type: 'edit', changes }, target);
