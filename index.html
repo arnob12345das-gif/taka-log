@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#006a4e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Taka Log</title>
+<style>
+/* VOICE: quick, calm, pocket-ledger. IDEA: a taka receipt book.
+   PICTURE: the month total + category bars. COLOUR: Bangladesh green, red accent.
+   TYPE: system sans (works offline). LAYOUT: one column, input on top, thumb reach. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f8f6,#0c1512);--card:light-dark(#fff,#13201b);--ink:light-dark(#0f1a16,#e8f1ec);--mut:light-dark(#5c6b64,#93a59c);--line:light-dark(#e2e8e4,#22332b);--g:#006a4e;--g2:light-dark(#e3f1eb,#173328);--r:#e0263a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+header{background:var(--g);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 18px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mon{display:flex;align-items:center;gap:4px;font-weight:600}
+.mon button{background:none;border:0;color:#fff;font-size:22px;width:40px;height:40px;border-radius:20px}
+.pill{font-size:13px;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.18);white-space:nowrap}
+.pill.warn{background:#fff;color:var(--r)}
+.total{font-size:clamp(34px,10vw,48px);font-weight:700;line-height:1.1;margin-top:6px;font-variant-numeric:tabular-nums}
+.total small{font-size:15px;font-weight:500;opacity:.8;margin-left:6px}
+main{max-width:640px;margin:0 auto;padding:0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}
+form.log{margin-top:-10px;position:relative}
+.row{display:flex;gap:8px}
+input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;width:100%;min-height:48px}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--g);outline-offset:1px}
+#say{font-size:18px}
+button{font:inherit;min-height:48px;border-radius:12px;border:0;padding:0 16px;cursor:pointer}
+.pri{background:var(--g);color:#fff;font-weight:600}
+.sec{background:var(--g2);color:var(--ink)}
+.mic{width:52px;flex:none;display:grid;place-items:center;background:var(--g2)}
+.mic.on{background:var(--r);color:#fff}
+.prev{min-height:24px;margin-top:8px;font-size:15px;color:var(--mut)}
+.prev b{color:var(--ink)}.prev .err{color:var(--r)}
+.hint{font-size:13px;color:var(--mut);margin:8px 2px 0}
+h2{font-size:15px;margin:0 0 10px;color:var(--mut);font-weight:600}
+.bar{display:grid;grid-template-columns:7.5em 1fr auto;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.bar i{display:block;height:10px;border-radius:5px;background:var(--g)}
+.bar span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.day{font-size:13px;color:var(--mut);margin:14px 2px 4px;font-weight:600}
+.e{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 2px;border-top:1px solid var(--line);cursor:pointer}
+.e:first-of-type{border-top:0}
+.e .amt{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.e .meta{font-size:13px;color:var(--mut)}
+.chip{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--g2);color:var(--ink);margin-right:6px}
+.dot{display:inline-block;width:7px;height:7px;border-radius:4px;background:#d99a00;margin-left:6px;vertical-align:middle}
+.empty{color:var(--mut);text-align:center;padding:18px 0}
+details summary{cursor:pointer;font-weight:600;min-height:32px}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+.chk{display:flex;gap:10px;align-items:center;font-size:15px;color:var(--ink);margin-top:14px}.chk input{width:22px;min-height:22px;flex:none}
+.rules div{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding:6px 0;font-size:14px}
+.rules button{min-height:36px;padding:0 10px}
+#edit{position:fixed;inset:auto 0 0 0;background:var(--card);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px rgba(0,0,0,.25);transform:translateY(110%);visibility:hidden;transition:transform .2s,visibility .2s;max-width:640px;margin:0 auto;z-index:5}
+#edit.open{transform:none;visibility:visible}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:12px;display:none;gap:12px;align-items:center;z-index:6;max-width:92vw}
+#toast button{min-height:32px;background:none;color:inherit;text-decoration:underline;padding:0 4px}
+@media(prefers-reduced-motion:reduce){#edit{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div class="mon"><button id="prevM" aria-label="Previous month">‹</button><span id="monLbl"></span><button id="nextM" aria-label="Next month">›</button></div>
+    <span class="pill" id="sync">Synced</span>
+  </div>
+  <div class="total" id="total">৳0</div>
+</header>
+<main>
+  <form class="card log" id="logForm" autocomplete="off">
+    <div class="row">
+      <input id="say" enterkeyhint="done" placeholder="spent 80tk on expressway" aria-label="Say or type an expense">
+      <button type="button" class="mic" id="mic" aria-label="Speak (online only)" hidden>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+      </button>
+    </div>
+    <div class="prev" id="prev"></div>
+    <button class="pri" style="width:100%;margin-top:8px">Log expense</button>
+    <p class="hint">Type it or say it — "hey, I spent 500 on lunch" works. Voice: the round mic (online) or Gboard's keyboard mic (works offline too). Add "under office" to choose a category yourself.</p>
+  </form>
+
+  <section class="card"><h2>By category</h2><div id="cats"></div></section>
+  <section class="card"><h2>Entries</h2><div id="list"></div></section>
+
+  <section class="card">
+    <details id="setup">
+      <summary>Settings &amp; Google Sheet</summary>
+      <label for="url">Apps Script web app URL</label>
+      <input id="url" placeholder="https://script.google.com/macros/s/…/exec">
+      <label for="secret">Secret word (same as in the script)</label>
+      <input id="secret" placeholder="your secret">
+      <div class="row" style="margin-top:10px"><button class="pri" id="saveCfg" type="button">Save &amp; test</button><button class="sec" id="syncNow" type="button">Sync now</button></div>
+      <div class="prev" id="cfgMsg"></div>
+      <label class="chk"><input type="checkbox" id="talk"> Say it back out loud ("Got it, 80 taka, Tolls")</label>
+      <label>Your word → category rules</label>
+      <div class="row"><input id="rKw" placeholder="word, e.g. steering"><input id="rCat" placeholder="category" list="catList"></div>
+      <button class="sec" id="addRule" type="button" style="width:100%;margin-top:8px">Add rule</button>
+      <div class="rules" id="rules"></div>
+      <button class="sec" id="copyCsv" type="button" style="width:100%;margin-top:12px">Copy this month as CSV</button>
+    </details>
+  </section>
+</main>
+
+<div id="edit" role="dialog" aria-label="Edit entry">
+  <div class="row"><input id="eAmt" type="number" inputmode="decimal" aria-label="Amount"><input id="eDate" type="date" aria-label="Date"></div>
+  <input id="eItem" style="margin-top:8px" aria-label="Item">
+  <input id="eCat" style="margin-top:8px" list="catList" aria-label="Category">
+  <div class="row" style="margin-top:10px"><button class="pri" id="eSave" style="flex:1">Save</button><button class="sec" id="eDel">Delete</button><button class="sec" id="eClose">Close</button></div>
+</div>
+<datalist id="catList"></datalist>
+<div id="toast"><span id="toastMsg"></span><button id="undo">Undo</button></div>
+
+<script src="parser.js"></script>
+<script>
+{
+const P = window.ExpenseParser;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => '৳' + Number(n).toLocaleString('en-IN', {maximumFractionDigits: 2});
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+function load(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+let entries = load('tl.entries', []);   // {id,date,time,amount,category,item,said,synced,dirty}
+let deletions = load('tl.dels', []);    // {id,date}
+let rules = load('tl.rules', {});       // keyword -> category
+let cfg = Object.assign({url: '', secret: '', talk: true}, load('tl.cfg', {}));
+let view = (() => { const d = new Date(); return {y: d.getFullYear(), m: d.getMonth()}; })();
+let editing = null, lastAdded = null, syncing = false, syncErr = '';
+
+// Ask the browser to keep this data even under storage pressure
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+function persist() { save('tl.entries', entries); save('tl.dels', deletions); save('tl.rules', rules); }
+function allCats() { return [...new Set(P.CATEGORIES.concat(Object.values(rules), entries.map(e => e.category)))]; }
+function monthKey(y, m) { return y + '-' + pad(m + 1); }
+
+function render() {
+  const key = monthKey(view.y, view.m);
+  $('monLbl').textContent = MONTHS[view.m] + ' ' + view.y;
+  const mine = entries.filter(e => e.date.startsWith(key)).sort((a, b) => (b.date + b.time + b.id).localeCompare(a.date + a.time + a.id));
+  const total = mine.reduce((s, e) => s + Number(e.amount), 0);
+  $('total').innerHTML = esc(fmt(total)) + '<small>' + mine.length + ' entries</small>';
+
+  const by = {};
+  mine.forEach(e => by[e.category] = (by[e.category] || 0) + Number(e.amount));
+  const top = Object.entries(by).sort((a, b) => b[1] - a[1]);
+  const max = top.length ? top[0][1] : 1;
+  $('cats').innerHTML = top.length ? top.map(([c, v]) =>
+    `<div class="bar"><span>${esc(c)}</span><i style="width:${Math.max(3, v / max * 100)}%"></i><span>${esc(fmt(v))}</span></div>`).join('')
+    : '<div class="empty">Nothing logged this month yet.</div>';
+
+  let html = '', lastDay = '';
+  for (const e of mine) {
+    if (e.date !== lastDay) { lastDay = e.date; const d = new Date(e.date + 'T00:00'); html += `<div class="day">${d.toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', month: 'short'})}</div>`; }
+    html += `<div class="e" data-id="${esc(e.id)}"><div>${esc(e.item)}${e.dirty ? '<span class="dot" title="Waiting to sync"></span>' : ''}</div><div class="amt">${esc(fmt(e.amount))}</div><div class="meta"><span class="chip">${esc(e.category)}</span>${esc(e.time)}</div></div>`;
+  }
+  $('list').innerHTML = html || '<div class="empty">Say your first expense above.</div>';
+
+  $('catList').innerHTML = allCats().map(c => `<option value="${esc(c)}">`).join('');
+  $('rules').innerHTML = Object.entries(rules).map(([k, c]) => `<div><span>${esc(k)} → <b>${esc(c)}</b></span><button class="sec" data-rule="${esc(k)}">Remove</button></div>`).join('');
+
+  const pending = entries.filter(e => e.dirty).length + deletions.length;
+  const pill = $('sync');
+  if (!cfg.url) { pill.textContent = pending ? pending + ' saved on phone' : 'Sheet not set'; pill.className = 'pill warn'; }
+  else if (syncing) { pill.textContent = 'Syncing…'; pill.className = 'pill'; }
+  else if (pending) { pill.textContent = pending + ' waiting to sync'; pill.className = 'pill warn'; pill.title = syncErr; }
+  else { pill.textContent = 'Synced'; pill.className = 'pill'; }
+}
+
+function preview() {
+  const v = $('say').value.trim();
+  if (!v) { $('prev').innerHTML = ''; return; }
+  const r = P.parse(v, {rules, categories: allCats()});
+  $('prev').innerHTML = r.ok ? `<b>${esc(fmt(r.amount))}</b> · ${esc(r.category)} · ${esc(r.item)}${r.dayOffset ? ' · yesterday' : ''}` : `<span class="err">${esc(r.error)}</span>`;
+}
+
+function addFromText(text) {
+  const r = P.parse(text, {rules, categories: allCats()});
+  if (!r.ok) { $('prev').innerHTML = `<span class="err">${esc(r.error)}</span>`; reply("Sorry, I didn't catch the amount. Try again.", false); return false; }
+  const now = new Date(); const d = new Date(now); d.setDate(d.getDate() + r.dayOffset);
+  const e = {id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), date: ymd(d), time: pad(now.getHours()) + ':' + pad(now.getMinutes()),
+    amount: r.amount, category: r.category, item: r.item, said: text.trim(), synced: false, dirty: true};
+  entries.push(e); lastAdded = e.id; persist();
+  view = {y: d.getFullYear(), m: d.getMonth()};
+  render(); toast(`Got it — ${fmt(e.amount)} for ${e.item}, under ${e.category}`);
+  reply(`Got it. ${spokenAmount(e.amount)} for ${e.item}, under ${e.category}.`, true);
+  sync();
+  return true;
+}
+
+// Spoken + buzz confirmation. Android's built-in voice works offline.
+function reply(text, ok) {
+  try { navigator.vibrate && navigator.vibrate(ok ? 40 : [60, 60, 60]); } catch (e) {}
+  if (!cfg.talk || !window.speechSynthesis) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    const v = speechSynthesis.getVoices().find(v => v.lang === 'en-IN') || speechSynthesis.getVoices().find(v => v.lang.startsWith('en'));
+    if (v) u.voice = v;
+    u.lang = v ? v.lang : 'en-IN'; u.rate = 1.05;
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+function spokenAmount(n) { return Number(n).toLocaleString('en-IN', {maximumFractionDigits: 2}) + ' taka'; }
+
+function removeEntry(id) {
+  const e = entries.find(x => x.id === id); if (!e) return;
+  entries = entries.filter(x => x.id !== id);
+  if (e.synced) deletions.push({id: e.id, date: e.date});
+  persist(); render(); sync();
+}
+
+let toastT;
+function toast(msg) {
+  $('toastMsg').textContent = msg; $('toast').style.display = 'flex';
+  clearTimeout(toastT); toastT = setTimeout(() => $('toast').style.display = 'none', 5000);
+}
+
+async function sync() {
+  if (syncing || !cfg.url) { render(); return; }
+  const adds = entries.filter(e => e.dirty).map(e => ({...e})); // snapshot, so edits made mid-sync stay pending
+  const dels = deletions.slice();
+  if (!adds.length && !dels.length) { render(); return; }
+  syncing = true; render();
+  try {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 20000);
+    const res = await fetch(cfg.url, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, signal: ctl.signal,
+      body: JSON.stringify({secret: cfg.secret, add: adds.map(({id, date, time, amount, category, item, said}) => ({id, date, time, amount, category, item, said})), del: dels})});
+    clearTimeout(t);
+    const out = await res.json();
+    if (!out.ok) throw new Error(out.error || 'Sheet refused the update');
+    const done = new Set(out.done || []);
+    entries.forEach(e => { if (done.has(e.id) && adds.find(a => a.id === e.id && a.amount === e.amount && a.category === e.category && a.item === e.item && a.date === e.date)) { e.dirty = false; e.synced = true; } });
+    deletions = deletions.filter(d => !done.has(d.id));
+    syncErr = ''; persist();
+  } catch (err) { syncErr = err.name === 'AbortError' ? 'No connection' : String(err.message || err); }
+  syncing = false; render();
+}
+
+// --- events ---
+$('say').addEventListener('input', preview);
+$('logForm').addEventListener('submit', ev => { ev.preventDefault(); if (addFromText($('say').value)) { $('say').value = ''; preview(); } });
+$('prevM').onclick = () => { view.m--; if (view.m < 0) { view.m = 11; view.y--; } render(); };
+$('nextM').onclick = () => { view.m++; if (view.m > 11) { view.m = 0; view.y++; } render(); };
+$('undo').onclick = () => { if (lastAdded) removeEntry(lastAdded); lastAdded = null; $('toast').style.display = 'none'; };
+
+$('list').addEventListener('click', ev => {
+  const row = ev.target.closest('.e'); if (!row) return;
+  editing = entries.find(e => e.id === row.dataset.id); if (!editing) return;
+  $('eAmt').value = editing.amount; $('eDate').value = editing.date; $('eItem').value = editing.item; $('eCat').value = editing.category;
+  $('edit').classList.add('open');
+});
+$('eClose').onclick = () => $('edit').classList.remove('open');
+$('eDel').onclick = () => { if (editing) removeEntry(editing.id); $('edit').classList.remove('open'); };
+$('eSave').onclick = () => {
+  if (!editing) return;
+  const amt = parseFloat($('eAmt').value); if (!(amt > 0)) { $('eAmt').focus(); return; }
+  const cat = $('eCat').value.trim() || 'Other';
+  if (cat !== editing.category && editing.item) rules[editing.item.toLowerCase()] = cat; // remember for next time
+  if (editing.synced && $('eDate').value.slice(0, 7) !== editing.date.slice(0, 7)) deletions.push({id: editing.id, date: editing.date}); // moved month
+  Object.assign(editing, {amount: amt, date: $('eDate').value || editing.date, item: $('eItem').value.trim() || cat, category: cat, dirty: true});
+  persist(); $('edit').classList.remove('open'); render(); sync();
+};
+
+// One-time setup link: …/index.html#cfg=<base64 JSON {url,secret}>. The hash never leaves the phone.
+if (location.hash.startsWith('#cfg=')) {
+  try {
+    const c = JSON.parse(atob(decodeURIComponent(location.hash.slice(5))));
+    if (c.url) { cfg.url = c.url; cfg.secret = c.secret || ''; save('tl.cfg', cfg); setTimeout(() => toast('Connected to your Google Sheet'), 300); }
+  } catch (e) {}
+  history.replaceState(null, '', location.pathname);
+}
+$('url').value = cfg.url; $('secret').value = cfg.secret; $('talk').checked = cfg.talk;
+$('talk').onchange = () => { cfg.talk = $('talk').checked; save('tl.cfg', cfg); if (cfg.talk) reply('Okay, I will confirm out loud.', true); };
+if (window.speechSynthesis) speechSynthesis.getVoices(); // warm up voice list
+if (!cfg.url) $('setup').open = true;
+$('saveCfg').onclick = async () => {
+  cfg.url = $('url').value.trim(); cfg.secret = $('secret').value.trim(); save('tl.cfg', cfg);
+  $('cfgMsg').textContent = 'Testing…';
+  try {
+    const res = await fetch(cfg.url, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify({secret: cfg.secret, add: [], del: []})});
+    const out = await res.json();
+    $('cfgMsg').textContent = out.ok ? 'Connected to your sheet.' : 'Sheet answered: ' + (out.error || 'error');
+    if (out.ok) sync();
+  } catch (e) { $('cfgMsg').textContent = 'Could not reach the sheet (saved anyway — check the URL, or you may be offline).'; }
+};
+$('syncNow').onclick = sync;
+$('addRule').onclick = () => { const k = $('rKw').value.trim().toLowerCase(), c = $('rCat').value.trim(); if (!k || !c) return; rules[k] = c; $('rKw').value = $('rCat').value = ''; persist(); render(); };
+$('rules').addEventListener('click', ev => { const k = ev.target.dataset.rule; if (k) { delete rules[k]; persist(); render(); } });
+$('copyCsv').onclick = async () => {
+  const key = monthKey(view.y, view.m);
+  const rows = [['Date','Time','Amount','Category','Item']].concat(entries.filter(e => e.date.startsWith(key)).map(e => [e.date, e.time, e.amount, e.category, e.item]));
+  const csv = rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
+  try { await navigator.clipboard.writeText(csv); toast('Copied CSV'); } catch (e) { toast('Copy not allowed here'); }
+};
+
+// Optional online mic (Chrome's speech service needs internet; Gboard's mic works offline)
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (SR) {
+  $('mic').hidden = false;
+  let rec = null;
+  $('mic').onclick = () => {
+    if (rec) { rec.stop(); return; }
+    if (!navigator.onLine) { toast('Offline — use the mic on your keyboard instead'); $('say').focus(); return; }
+    rec = new SR(); rec.lang = 'en-IN'; rec.interimResults = true;
+    $('mic').classList.add('on');
+    rec.onresult = ev => { const r = ev.results[ev.results.length - 1]; $('say').value = r[0].transcript; preview(); if (r.isFinal && addFromText(r[0].transcript)) { $('say').value = ''; preview(); } };
+    rec.onerror = () => toast('Voice not available — use the keyboard mic');
+    rec.onend = () => { rec = null; $('mic').classList.remove('on'); };
+    rec.start();
+  };
+}
+
+window.addEventListener('online', sync);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
+setInterval(sync, 60000);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+render(); sync();
+}
+</script>
+</body>
+</html>
