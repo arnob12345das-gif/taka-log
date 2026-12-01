@@ -163,7 +163,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 </div>
 
 <div class="sheet" id="setup" role="dialog" aria-label="Settings">
-  <div class="grab"></div><h3>Settings <span class="ver">· version 16</span></h3>
+  <div class="grab"></div><h3>Settings <span class="ver">· version 17</span></h3>
   <label class="chk"><input type="checkbox" id="talk"> Speak replies out loud</label>
   <label class="chk"><input type="checkbox" id="autoL"> Start listening when the app opens (Bixby / side button)</label>
   <div class="row"><div><label for="addr">It calls you</label><input id="addr" placeholder="sir"></div><div><label for="voiceSel">Its voice</label><select id="voiceSel"><option value="en-GB">British</option><option value="en-IN">Indian</option><option value="en-US">American</option></select></div></div>
@@ -211,6 +211,11 @@ let deletions = load('tl.dels', []);    // {id,date}
 let rules = load('tl.rules', {});       // keyword -> category
 let fixes = load('tl.fixes', {});       // misheard item -> what you meant ("told" -> "Tolls")
 delete rules.other; delete rules.expense;
+// One-time clean-up of item names that were corrected directly in the sheet (1 Dec 2026)
+{ const fix = {mx41ilqbz3cn4: 'Gym membership', mx41jiyonzmiq: 'Car parts', mx41x1lx11jo6: 'Credit card bill', mx41zdcxovrq4: 'Credit card bill', mx41zuxp4cbhy: 'Internet bill', mx422x5e26nti: 'Nord VPN'};
+  let changed = false;
+  for (const e of entries) if (fix[e.id] && e.item !== fix[e.id]) { e.item = fix[e.id]; changed = true; }
+  if (changed) save('tl.entries', entries); }
 let cfg = Object.assign({url: '', secret: '', talk: true, autoListen: true, addr: 'sir', voice: 'en-GB', hear: 'en-IN'}, load('tl.cfg', {}));
 let view = (() => { const d = new Date(); return {y: d.getFullYear(), m: d.getMonth()}; })();
 let editing = null, lastAdded = null, syncing = false, syncErr = '';
