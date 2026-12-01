@@ -163,7 +163,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 </div>
 
 <div class="sheet" id="setup" role="dialog" aria-label="Settings">
-  <div class="grab"></div><h3>Settings <span class="ver">· version 12</span></h3>
+  <div class="grab"></div><h3>Settings <span class="ver">· version 13</span></h3>
   <label class="chk"><input type="checkbox" id="talk"> Speak replies out loud</label>
   <label class="chk"><input type="checkbox" id="autoL"> Start listening when the app opens (Bixby / side button)</label>
   <div class="row"><div><label for="addr">It calls you</label><input id="addr" placeholder="sir"></div><div><label for="voiceSel">Its voice</label><select id="voiceSel"><option value="en-GB">British</option><option value="en-IN">Indian</option><option value="en-US">American</option></select></div></div>
@@ -290,6 +290,7 @@ function addParsed(r, text, overrides) {
 // ---------- The assistant: understands logging, deleting, changing, undo, questions and rules ----------
 const C = window.TakaCommands;
 let pending = null;            // action waiting for "yes"
+let awaiting = null;           // follow-up question waiting for an answer {field, id}
 const undoStack = [];
 const newestFirst = list => list.slice().sort((a, b) => b.id.length - a.id.length || b.id.localeCompare(a.id)); // most recently logged first
 const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : (w.endsWith('y') ? '' : 's'));
@@ -327,7 +328,9 @@ function applyEdit(e, ch) {
   if (ch.date && e.synced && ch.date.slice(0, 7) !== e.date.slice(0, 7)) deletions.push({id: e.id, date: e.date});
   // A category fix usually means the item was misheard too ("told" -> Tolls): rename it when it was unrecognised or sounds alike
   if (ch.category && !ch.item && ch.category !== old.category && (alike(old.item, ch.itemHint || ch.category) || alike(old.item, ch.category))) { ch.item = ch.itemHint || ch.category; fixes[P.normalize(old.item)] = ch.item; }
+  if (ch.item && !ch.category && old.category === 'Other') { const c = P.categorize(ch.item, rules, allCats()); if (c !== 'Other') ch.category = c; }
   for (const k of ['amount', 'category', 'item', 'date', 'note']) if (ch[k] != null && ch[k] !== '') e[k] = k === 'amount' ? Number(ch[k]) : ch[k];
+  if (ch.item && old.item && ch.item !== old.item && alike(old.item, ch.item)) fixes[P.normalize(old.item)] = ch.item;
   // learn the old word so the same mishearing files correctly next time
   if (ch.category && ch.category !== old.category && old.item && !/^(other|expense)$/i.test(old.item) && old.item.toLowerCase() !== old.category.toLowerCase()) rules[old.item.toLowerCase()] = ch.category;
   e.dirty = true;
@@ -340,11 +343,55 @@ function findTarget(it) {
 }
 
 async function handle(text) {
-  const it = C.interpret(text, {pending: !!pending, rules, categories: allCats()});
+  const it = C.interpret(text, {pending: !!pending, awaiting: !!awaiting, rules, categories: allCats()});
   if (it.type !== 'confirm' && it.type !== 'cancel') pending = null;
+  const asked = awaiting; if (it.type !== 'answer') awaiting = null;
   switch (it.type) {
     case 'confirm': { const p = pending; pending = null; return p ? p() : out(`There's nothing awaiting confirmation${S()}.`); }
-    case 'cancel': return out(`Very well${S()}. Nothing has been changed.`);
+    case 'cancel': awaiting = null; return out(`Very well${S()}. Nothing has been changed.`);
+    case 'ask': {
+      const e = findTarget(it);
+      if (!e) return out(`I'm afraid I can't find that entry${S()}.`, false);
+      awaiting = {field: it.field, id: e.id};
+      const q = {
+        item: `Of course${S()}. It currently says ${e.item}. What should it be?`,
+        category: `It's under ${e.category} at the moment${S()}. Which category should it go under?`,
+        amount: `It's ${spokenAmount(e.amount)} now${S()}. What's the correct amount?`,
+        note: `What should the note say${S()}?`,
+        date: `Should it be today or yesterday${S()}?`
+      }[it.field] || `Certainly${S()}. That's ${desc(e)}, under ${e.category}. What would you like to change?`;
+      return out(q, true, true);
+    }
+    case 'answer': {
+      awaiting = null;
+      const e = asked && entries.find(x => x.id === asked.id);
+      if (!e) return out(`That entry seems to have gone${S()}.`, false);
+      const ans = it.raw.replace(/^(?:(?:it'?s|it is|it should be|should be|make it|call it|change it to|set it to|rename it to|put it (?:under|in)|the (?:item|name|category|amount|note) (?:is|should be)|item is|category is|note is|under|to|as|in)\s+)+/i, '').replace(/[.!]+$/, '').trim();
+      if (!ans) { awaiting = asked; return out(`Sorry${S()}, what should it be?`, false, true); }
+      const ch = {};
+      if (asked.field === 'item') ch.item = cap(ans);
+      else if (asked.field === 'note') ch.note = cap(ans);
+      else if (asked.field === 'category') { const k = allCats().find(c => P.normalize(c) === P.normalize(ans)) || (P.categorize(ans, rules, allCats()) !== 'Other' ? P.categorize(ans, rules, allCats()) : ans.replace(/\b[a-z]/g, c => c.toUpperCase())); ch.category = k; ch.itemHint = cap(ans); }
+      else if (asked.field === 'amount') { const r = P.parse(ans + ' tk'); if (!r.ok) { awaiting = asked; return out(`I didn't catch the amount${S()}. Once more?`, false, true); } ch.amount = r.amount; }
+      else if (asked.field === 'date') { if (/yesterday/i.test(ans)) ch.dayOffset = -1; else if (/today/i.test(ans)) ch.dayOffset = 0; else { awaiting = asked; return out(`Today or yesterday${S()}?`, false, true); } }
+      else {
+        // open question ("what would you like to change?") — work out which field the answer is about
+        const sub = it.sub || {};
+        const amt = /^\s*[\d.,]+\s*(k|lakh|thousand|tk|taka)?\s*$/i.test(ans) || /^(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|a hundred|hundred)\b/i.test(ans) ? P.parse(ans + ' tk') : null;
+        const known = allCats().find(c => P.normalize(c) === P.normalize(ans));
+        if (sub.type === 'edit') Object.assign(ch, sub.changes);
+        else if (amt && amt.ok) ch.amount = amt.amount;
+        else if (known) ch.category = known;
+        else if (/^(yesterday|today)$/i.test(ans)) ch.dayOffset = /yesterday/i.test(ans) ? -1 : 0;
+        else if (P.categorize(ans, rules, allCats()) !== 'Other') { ch.category = P.categorize(ans, rules, allCats()); ch.item = cap(ans); }
+        else { awaiting = asked; return out(`The item, category, amount or note${S()}?`, false, true); }
+      }
+      const old = applyEdit(e, ch);
+      persist(); render(); sync();
+      undoStack.push({label: `Changed it back to ${desc(old)}.`, undo: () => { Object.assign(e, old, {dirty: true}); persist(); render(); sync(); }});
+      if (ch.note && Object.keys(ch).length === 1) return out(`Note added${S()}: ${e.note}.`);
+      return out(pick([`Done${S()}. It's now ${desc(e)}, under ${e.category}.`, `Updated${S()}. ${cap(desc(e))}, under ${e.category}.`]));
+    }
     case 'help': return out(`I can log expenses, correct or remove them, attach notes, and tell you where the money went${S()}. Try: spent 80 on the expressway. Change it to 100. Move it to Car. The note is radiator fan motors. How much this month? Delete the last entry. Or simply, undo.`);
     case 'undo': { const u = undoStack.pop(); if (!u) return out(`Nothing to undo${S()}.`); u.undo(); return out(`Reversed${S()}. ` + u.label); }
     case 'add': {

@@ -25,7 +25,7 @@
   const TENS = { twenty: 20, thirty: 30, forty: 40, fourty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
   const BIG = { k: 1000, thousand: 1000, thousands: 1000, lakh: 100000, lakhs: 100000, lac: 100000, lacs: 100000, crore: 10000000, crores: 10000000 };
   const CURRENCY = new Set(['tk', 'tk.', 'taka', 'takas', 'bdt', 'tak', 'takah']);
-  const FILLER = new Set(['hey', 'hi', 'hello', 'ok', 'okay', 'so', 'please', 'pls', 'um', 'uh', 'umm', 'well', 'yo', 'bro', 'also', 'again', 'actually', 'basically', 'i', 'im', "i'm", 'ive', "i've", 'have', 'has', 'had', 'just', 'spent', 'spend', 'spending', 'paid', 'pay', 'paying', 'bought', 'buy', 'gave', 'cost', 'costs', 'expense', 'expenses', 'log', 'add', 'today', 'yesterday', 'and', 'only', 'total', 'of', 'worth', 'around', 'about', 'like']);
+  const FILLER = new Set(['entry', 'entries', 'expense', 'hey', 'hi', 'hello', 'ok', 'okay', 'so', 'please', 'pls', 'um', 'uh', 'umm', 'well', 'yo', 'bro', 'also', 'again', 'actually', 'basically', 'i', 'im', "i'm", 'ive', "i've", 'have', 'has', 'had', 'just', 'spent', 'spend', 'spending', 'paid', 'pay', 'paying', 'bought', 'buy', 'gave', 'cost', 'costs', 'expense', 'expenses', 'log', 'add', 'today', 'yesterday', 'and', 'only', 'total', 'of', 'worth', 'around', 'about', 'like']);
   const LEAD = new Set(['on', 'for', 'at', 'to', 'in', 'the', 'a', 'an', 'my', 'from', 'into', 'as']);
 
   function normalize(s) {

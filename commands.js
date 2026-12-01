@@ -69,6 +69,16 @@
     const t = N(raw).replace(/^(hey|hi|ok|okay|so|taka log|jarvis|friday)\b[ ,]*/g, '').trim();
     if (!t) return { type: 'unknown' };
 
+    if (ctx.awaiting) {
+      if (/^(no|nope|nah|cancel|stop|never mind|nevermind|forget it|abort|leave it)\b/.test(t)) return { type: 'cancel' };
+      // a fresh, complete command wins over treating it as the answer
+      const fresh = interpret(raw, Object.assign({}, ctx, { awaiting: false, pending: false }));
+      const isFresh = ['ask', 'delete', 'query', 'rule', 'undo', 'help'].includes(fresh.type)
+        || (fresh.type === 'edit' && fresh.scope === 'match' && (fresh.words || []).length)
+        || (fresh.type === 'add' && /\b(spent|spend|paid|pay|bought|log|logged|cost)\b/.test(t));
+      if (isFresh) return fresh;
+      return { type: 'answer', text: t, raw: String(raw).trim(), sub: fresh };
+    }
     if (ctx.pending) {
       if (/^(yes|yeah|yep|yup|sure|confirm|confirmed|do it|go ahead|ok|okay|correct|right|affirmative|please do)\b/.test(t)) return { type: 'confirm' };
       if (/^(no|nope|nah|cancel|stop|don't|dont|never mind|nevermind|wait|abort)\b/.test(t)) return { type: 'cancel' };
@@ -167,6 +177,17 @@
         const amount = /\d/.test(before) ? firstNumber(before) : null;
         const target = (!words.length && amount == null) ? { scope: 'last' } : { scope: 'match', words, amount };
         return Object.assign({ type: 'edit', changes }, target);
+      }
+    }
+
+    // ---- "update the item for the last entry" (no new value given) -> ask what it should be
+    if ((editVerb || /\b(update|change|edit|correct|fix|modify|rename)\b/.test(t)) && !/\d/.test(t.replace(/\b(last|previous)\b/g, ''))) {
+      const fm = t.match(/\b(item name|item|name|description|title|category|categories|amount|price|cost|total|note|notes|date|day)\b/);
+      const field = !fm ? null : /item|name|description|title/.test(fm[1]) ? 'item' : /categor/.test(fm[1]) ? 'category' : /amount|price|cost|total/.test(fm[1]) ? 'amount' : /note/.test(fm[1]) ? 'note' : 'date';
+      if (fm || /\b(entry|entries|it|that|last|previous|record|one)\b/.test(t)) {
+        const rest = t.replace(/\b(can|could|would|you|please|update|change|edit|correct|fix|modify|rename|the|a|an|item|name|description|title|category|categories|amount|price|cost|total|note|notes|date|day|information|info|details|detail|for|of|on|in|my|entry|entries|record|it|that|this|one|last|previous|latest|recent|i|want|to|need|just|logged|added)\b/g, ' ').trim();
+        const words = contentWords(rest);
+        return Object.assign({ type: 'ask', field }, words.length ? { scope: 'match', words, amount: null } : { scope: 'last' });
       }
     }
 
