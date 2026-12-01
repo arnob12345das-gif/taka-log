@@ -6,7 +6,7 @@
   const P = root.ExpenseParser || (typeof require !== 'undefined' ? require('./parser.js') : null);
   const N = s => P.normalize(s);
   const WORDNUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
-  const STOP = new Set(['the', 'a', 'an', 'my', 'entry', 'entries', 'one', 'ones', 'expense', 'expenses', 'item', 'items', 'record', 'records', 'for', 'of', 'on', 'in', 'from', 'that', 'this', 'it', 'please', 'pls', 'hey', 'ok', 'okay', 'can', 'you', 'could', 'would', 'i', 'me', 'just', 'was', 'is', 'to', 'tk', 'taka', 'bdt', 'and', 'with', 'about', 'said', 'say', 'mentioned', 'item', 'items', 'name', 'information', 'info', 'details', 'detail', 'description', 'title', 'amount', 'price', 'cost', 'note', 'notes', 'date', 'previous', 'last', 'latest', 'recent', 'entered', 'logged', 'added', 'spent', 'paid', 'all', 'every', 'everything', 'both', 'two', 'three', 'four', 'five', 'these', 'those', 'thing', 'things', 'stuff', 'ones', 'today', 'yesterday', 'month', 'week', 'this', 'entire', 'whole', 'list', 'sheet', 'data', 'under', 'category']);
+  const STOP = new Set(['the', 'a', 'an', 'my', 'entry', 'entries', 'one', 'ones', 'expense', 'expenses', 'item', 'items', 'record', 'records', 'for', 'of', 'on', 'in', 'from', 'that', 'this', 'it', 'please', 'pls', 'hey', 'ok', 'okay', 'can', 'you', 'could', 'would', 'i', 'me', 'just', 'was', 'is', 'to', 'tk', 'taka', 'bdt', 'and', 'with', 'about', 'said', 'say', 'mentioned', 'dollar', 'dollars', 'usd', 'income', 'earning', 'earnings', 'earned', 'received', 'item', 'items', 'name', 'information', 'info', 'details', 'detail', 'description', 'title', 'amount', 'price', 'cost', 'note', 'notes', 'date', 'previous', 'last', 'latest', 'recent', 'entered', 'logged', 'added', 'spent', 'paid', 'all', 'every', 'everything', 'both', 'two', 'three', 'four', 'five', 'these', 'those', 'thing', 'things', 'stuff', 'ones', 'today', 'yesterday', 'month', 'week', 'this', 'entire', 'whole', 'list', 'sheet', 'data', 'under', 'category']);
 
   const pad = n => String(n).padStart(2, '0');
   const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -108,7 +108,7 @@
     const isQuestion = !commandy && (/^(how much|how many|what|what's|whats|which|show|tell|give|total|sum|did i|have i|list|read)\b/.test(t) || /\?\s*$/.test(String(raw)) || /\bhow much\b/.test(t));
     const delVerb = /\b(delete|remove|clear|erase|wipe|scratch|get rid of|drop|reset)\b/.test(t) || /^cancel (the|that|my|last)\b/.test(t);
     const ruleVerb = /\b(always|from now on|in future|in the future|every time)\b/.test(t);
-    const editVerb = /\b(change|make|update|edit|correct|fix|set|move|put|rename|switch|should be|should have been|should go|should have gone|goes|belongs|was actually|is actually|actually|meant)\b/.test(t);
+    const editVerb = /\b(change|make|mark|update|edit|correct|fix|set|move|put|rename|switch|should be|should have been|should go|should have gone|goes|belongs|was actually|is actually|actually|meant)\b/.test(t);
 
     // ---- rules: "from now on put steering under car" / "always log uber as transport"
     if (ruleVerb && !delVerb) {
@@ -141,13 +141,16 @@
     if (isQuestion) {
       const tf = timeFilter(t, ctx.now) || { label: 'this month', test: d => d.startsWith(ymd(ctx.now || new Date()).slice(0, 7)) };
       const cat = categoryIn(t, ctx);
-      if (/\b(biggest|largest|highest|most expensive|top)\b/.test(t)) return { type: 'query', what: 'biggest', time: tf, category: cat };
-      if (/\b(break ?down|by category|categories|summary|summarize|where did my money go)\b/.test(t)) return { type: 'query', what: 'breakdown', time: tf };
+      const kind = /\b(profit|net|balance|left over|leftover|saved|savings|save|difference)\b/.test(t) ? 'net' : /\b(earn|earned|earning|earnings|income|made|make|received|receive|revenue|got paid)\b/.test(t) ? 'income' : 'expense';
+      const cur = /\b(dollar|dollars|usd)\b/.test(t) ? 'USD' : /\b(taka|tk|bdt)\b/.test(t) ? 'BDT' : null;
+      const tag = q => Object.assign(q, { kind, cur });
+      if (/\b(biggest|largest|highest|most expensive|top)\b/.test(t)) return tag({ type: 'query', what: 'biggest', time: tf, category: cat });
+      if (/\b(break ?down|by category|categories|summary|summarize|where did my money go)\b/.test(t)) return tag({ type: 'query', what: 'breakdown', time: tf });
       if (/\b(last|latest|recent) (entry|expense|one|thing)\b|what did i (just )?(log|add)/.test(t)) return { type: 'query', what: 'last' };
-      if (/\bhow many\b/.test(t)) return { type: 'query', what: 'count', time: tf, category: cat };
+      if (/\bhow many\b/.test(t)) return tag({ type: 'query', what: 'count', time: tf, category: cat });
       const m = t.match(/\b(?:on|for)\s+([a-z][a-z \-]*?)(?:\s+(?:today|yesterday|this|last|in|so far)\b.*)?$/);
       const words = !cat && m ? contentWords(m[1]) : [];
-      return { type: 'query', what: 'total', time: tf, category: cat, words };
+      return tag({ type: 'query', what: kind === 'net' ? 'net' : 'total', time: tf, category: cat, words });
     }
 
     // ---- edits: "change the last entry to 100", "move expressway to transport", "that was yesterday", "rename it to lunch"
@@ -155,17 +158,24 @@
       const changes = {};
       let toPart = (t.match(/\b(?:to|be|was|is|as|into|under)\s+(.+)$/) || [])[1] || '';
       let tt = t;
+      { const mk = t.match(/^(?:make|mark|set|count|log) (?:it|that|this|the last one|the last entry)(?: as)? (.+)$/); if (mk && !/\d/.test(mk[1])) { toPart = mk[1]; tt = t.replace(mk[1], 'to ' + mk[1]); } }
       // "make the steering one 145000" / "set lunch 300" — amount at the end, no "to"
       if (!toPart && /\b(make|set|change|update)\b/.test(t)) { const mm = t.match(/^(.*?)\s+(\d[\d.]*\s*(?:k|lakh|lac|thousand)?(?:\s*(?:tk|taka))?)$/); if (mm) { toPart = mm[2]; tt = mm[1] + ' to ' + mm[2]; } }
       const field = (t.split(/\b(?:to|be|as)\s/)[0].match(/\b(item|name|description|title|note|notes|amount|price|cost|category)\b/) || [])[1];
       const toVal = (t.match(/\b(?:to|be|as)\s+(.+)$/) || [])[1];
+      const tp = (toPart || '').replace(/^(?:in|an?|the)\s+/, '').trim();
+      if (/^(dollars?|usd|us dollars?)$/.test(tp)) changes.currency = 'USD';
+      else if (/^(taka|tk|bdt)$/.test(tp)) changes.currency = 'BDT';
+      else if (/^(income|earnings?|money (?:in|coming in)|payment received)$/.test(tp)) changes.type = 'income';
+      else if (/^(expense|expenses|expenditure|spending|cost)$/.test(tp)) changes.type = 'expense';
+      if (changes.currency || changes.type) { toPart = ''; }
       if (/\brename\b/.test(t) || (toVal && /^(item|name|description|title)$/.test(field || ''))) { if (toVal) changes.item = toVal.replace(/\b[a-z]/, c => c.toUpperCase()); }
       else if (toVal && /^notes?$/.test(field || '')) changes.note = toVal.replace(/\b[a-z]/, c => c.toUpperCase());
       else if (toVal && /^(amount|price|cost)$/.test(field || '')) { const a2 = P.parse(toVal + ' tk'); if (a2.ok) changes.amount = a2.amount; }
       if (/\byesterday\b/.test(toPart || t)) changes.dayOffset = -1; else if (/\btoday\b/.test(toPart)) changes.dayOffset = 0;
       if (!changes.item) {
         const amt = /\d|\b(hundred|thousand|lakh|k)\b/.test(toPart) ? P.parse(toPart + ' tk') : null;
-        if (amt && amt.ok) changes.amount = amt.amount;
+        if (amt && amt.ok) { changes.amount = amt.amount; if (/\b(dollars?|usd|bucks|taka|tk|bdt)\b/.test(toPart)) changes.currency = amt.currency; }
         const kwCat = toPart && /\b(under|category|in|as|into|to)\b/.test(t) ? P.categorize(toPart, ctx.rules, ctx.categories) : 'Other';
         const cat = categoryIn(toPart, ctx) || (kwCat !== 'Other' ? kwCat : null) || ((toPart.match(/\b(?:under|category)\s+([a-z][a-z &\-]*)$/) || [])[1] ? (toPart.match(/\b(?:under|category)\s+([a-z][a-z &\-]*)$/))[1].replace(/\b[a-z]/g, c => c.toUpperCase()) : null);
         if (cat && !(amt && amt.ok && !/\b(under|category|as|into|move|put|switch)\b/.test(t))) changes.category = cat;
@@ -178,7 +188,7 @@
       }
       if (Object.keys(changes).length) {
         const before = tt.split(/\b(?:to|be|was|as|into|under|should|goes|belongs)\b/)[0];
-        const words = contentWords(before.replace(/\b(change|make|update|edit|correct|fix|set|move|put|rename|switch|should|have|been|actually|is|go|gone|meant)\b/g, ' '));
+        const words = contentWords(before.replace(/\b(change|make|mark|update|edit|correct|fix|set|move|put|rename|switch|should|have|been|actually|is|go|gone|meant)\b/g, ' '));
         const amount = /\d/.test(before) ? firstNumber(before) : null;
         const target = (!words.length && amount == null) ? { scope: 'last' } : { scope: 'match', words, amount };
         return Object.assign({ type: 'edit', changes }, target);

@@ -9,106 +9,134 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Taka Log</title>
 <style>
-/* VOICE: calm, capable assistant. IDEA: a private money console that listens.
-   PICTURE: a glowing voice orb above the month total. COLOUR: near-black green glass, mint accent.
+/* VOICE: calm, capable money assistant. IDEA: a private ledger that listens.
+   PICTURE: spent vs earned, two lines over the month. COLOUR: near-black green glass; mint for money in, amber-to-red for money out.
    TYPE: system sans (works offline), tabular figures. LAYOUT: one column, input docked at the thumb. */
-:root{color-scheme:dark;--bg:#070d0b;--bg2:#0c1713;--glass:rgba(255,255,255,.045);--glass2:rgba(255,255,255,.08);--line:rgba(255,255,255,.08);--ink:#eaf5f0;--mut:#8ea79e;--acc:#34e7a6;--acc2:#0fb57d;--warn:#ffbe55;--bad:#ff6b78;--r:20px;--ease:cubic-bezier(.2,.8,.2,1)}
+:root{color-scheme:dark;--bg:#070d0b;--glass:rgba(255,255,255,.045);--glass2:rgba(255,255,255,.08);--line:rgba(255,255,255,.08);--ink:#eaf5f0;--mut:#8ea79e;--acc:#34e7a6;--acc2:#0fb57d;--in:#34e7a6;--out:#ffc94a;--bad:#ff5e6c;--r:20px;--ease:cubic-bezier(.2,.8,.2,1)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
 body{font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100dvh;overflow-x:clip;
-  background:radial-gradient(120% 60% at 50% -10%,rgba(52,231,166,.16),transparent 60%),radial-gradient(80% 50% at 100% 0,rgba(15,181,125,.10),transparent 60%),var(--bg);background-attachment:fixed}
+  background:radial-gradient(120% 55% at 50% -10%,rgba(52,231,166,.14),transparent 60%),var(--bg);background-attachment:fixed}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:12px 14px;width:100%;min-height:48px;transition:border-color .2s,background .2s}
 input:focus,select:focus{outline:none;border-color:rgba(52,231,166,.6);background:var(--glass2)}
 select option{background:#0c1713}
 button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.wrap{max-width:560px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(150px + env(safe-area-inset-bottom))}
+.wrap{max-width:560px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 16px calc(110px + env(safe-area-inset-bottom))}
 .top{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.brand{display:flex;align-items:center;gap:8px;font-weight:650;letter-spacing:-.01em}
-.brand i{width:9px;height:9px;border-radius:50%;background:var(--acc);box-shadow:0 0 12px var(--acc)}
-.tools{display:flex;align-items:center;gap:6px}
-.pill{font-size:12.5px;padding:6px 10px;border-radius:99px;background:var(--glass);border:1px solid var(--line);color:var(--mut);white-space:nowrap;display:flex;align-items:center;gap:6px}
-.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--acc)}
-.pill.warn{color:var(--warn)}.pill.warn::before{background:var(--warn)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:650;letter-spacing:-.01em;font-size:17px}
+.brand img{width:30px;height:30px;border-radius:9px}
 .icon{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--glass);border:1px solid var(--line)}
-.hello{margin:22px 0 2px;color:var(--mut);font-size:15px}
-.mon{display:flex;align-items:center;gap:2px;margin-left:-8px}
-.mon button{width:36px;height:36px;border-radius:50%;font-size:20px;color:var(--mut);transition:background .2s}
+.mon{display:flex;align-items:center;justify-content:center;gap:4px;margin:14px 0 8px}
+.mon button{width:38px;height:38px;border-radius:50%;font-size:20px;color:var(--mut)}
 .mon button:active{background:var(--glass2)}
-.mon span{font-weight:600;min-width:84px;text-align:center}
-.total{font-size:clamp(44px,13vw,60px);font-weight:700;letter-spacing:-.03em;line-height:1.05;font-variant-numeric:tabular-nums;margin:4px 0 0}
-.total sup{font-size:.45em;font-weight:500;color:var(--mut);vertical-align:.9em;margin-right:4px}
-.count{color:var(--mut);font-size:14px;margin-top:2px}
-.stage{display:grid;place-items:center;margin:26px 0 8px}
-.orb{position:relative;width:132px;height:132px;border-radius:50%;display:grid;place-items:center;color:#04120d;
+.mon span{font-weight:600;min-width:110px;text-align:center}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--glass);border:1px solid var(--line);border-radius:var(--r);padding:14px 14px 12px}
+.stat.r{text-align:right}
+.stat h3{margin:0;font-size:12.5px;font-weight:600;color:var(--mut);display:flex;gap:6px;align-items:center}
+.stat.r h3{justify-content:flex-end}
+.stat h3 i{width:8px;height:8px;border-radius:50%;background:currentColor}
+.big{font-size:clamp(24px,7.4vw,34px);font-weight:700;letter-spacing:-.025em;line-height:1.15;font-variant-numeric:tabular-nums;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{font-size:14px;color:var(--mut);font-variant-numeric:tabular-nums;min-height:21px}
+.net{text-align:center;font-size:14px;color:var(--mut);margin:10px 0 0}
+.net b{font-variant-numeric:tabular-nums}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin:12px 0}
+.card h2{font-size:13px;font-weight:600;color:var(--mut);margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.legend{display:flex;gap:12px;font-weight:500}
+.legend span{display:flex;align-items:center;gap:5px}
+.legend i{width:14px;height:3px;border-radius:2px;display:inline-block}
+.fig{position:relative;height:190px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.figNote{font-size:12px;color:var(--mut);margin-top:6px}
+.stage{display:flex;align-items:center;gap:16px;margin:16px 2px 4px}
+.orb{position:relative;flex:none;width:76px;height:76px;border-radius:50%;display:grid;place-items:center;color:#04120d;
   background:radial-gradient(circle at 35% 30%,#b9ffe3,var(--acc) 45%,var(--acc2) 80%);
-  box-shadow:0 0 0 10px rgba(52,231,166,.07),0 0 0 22px rgba(52,231,166,.035),0 18px 60px rgba(52,231,166,.35);transition:transform .25s var(--ease),box-shadow .25s}
-.orb:active{transform:scale(.94)}
+  box-shadow:0 0 0 7px rgba(52,231,166,.07),0 12px 40px rgba(52,231,166,.3);transition:transform .25s var(--ease)}
+.orb:active{transform:scale(.93)}
 .orb.on{animation:breathe 1.4s ease-in-out infinite}
-.orb.on::before,.orb.on::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid rgba(52,231,166,.5);animation:ring 1.6s var(--ease) infinite}
+.orb.on::before,.orb.on::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid rgba(52,231,166,.5);animation:ring 1.6s var(--ease) infinite}
 .orb.on::after{animation-delay:.8s}
 @keyframes breathe{50%{transform:scale(1.05)}}
 @keyframes ring{from{transform:scale(1);opacity:.9}to{transform:scale(1.7);opacity:0}}
-.bot{margin:18px auto 0;max-width:34ch;text-align:center;font-size:17px;line-height:1.45;color:var(--ink);min-height:50px;transition:opacity .3s}
-.bot.idle{color:var(--mut);font-size:15px}
+.bot{font-size:15.5px;line-height:1.45;color:var(--ink)}
+.bot.idle{color:var(--mut)}
 .bot.bad{color:#ffc7cc}
-.card{background:var(--glass);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin:14px 0;backdrop-filter:blur(10px)}
-.card h2{font-size:13px;font-weight:600;color:var(--mut);margin:0 0 12px;letter-spacing:.01em}
-.bar{display:grid;grid-template-columns:7.5em 1fr auto;gap:10px;align-items:center;font-size:14.5px;margin:9px 0}
-.bar i{display:block;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--acc2),var(--acc));box-shadow:0 0 12px rgba(52,231,166,.35);animation:grow .7s var(--ease) both;transform-origin:left}
-@keyframes grow{from{transform:scaleX(0)}}
-.bar span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--mut)}
-.day{font-size:12.5px;color:var(--mut);margin:16px 2px 4px;font-weight:600}
-.day:first-child{margin-top:0}
-.e{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:12px;margin:0 -12px;border-radius:14px;cursor:pointer;transition:background .2s}
+.bot small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+/* calendar */
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.cal .wd{font-size:11px;color:var(--mut);padding-bottom:2px}
+.day{aspect-ratio:1/1.05;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:14px;font-variant-numeric:tabular-nums;transition:background .2s}
+.day:active{background:var(--glass2)}
+.day.has{background:rgba(255,255,255,.035)}
+.day.today{outline:1.5px solid rgba(52,231,166,.6)}
+.day .dots{display:flex;gap:3px;height:5px}
+.day .dots i{width:5px;height:5px;border-radius:50%}
+/* entries */
+.dh{font-size:12.5px;color:var(--mut);margin:14px 2px 2px;font-weight:600;display:flex;justify-content:space-between}
+.dh:first-child{margin-top:0}
+.e{display:grid;grid-template-columns:32px 1fr auto;gap:0 12px;align-items:center;padding:10px;margin:0 -10px;border-radius:14px;cursor:pointer;transition:background .2s}
 .e:active{background:var(--glass2)}
 .e.new{animation:pop .55s var(--ease)}
-@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.98);background:rgba(52,231,166,.14)}}
-.e .amt{font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
-.e .meta{font-size:13px;color:var(--mut);grid-column:1/-1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.chip{display:inline-block;font-size:11.5px;padding:2px 8px;border-radius:99px;background:rgba(52,231,166,.12);color:var(--acc);margin-right:8px;font-weight:600}
-.dot{display:inline-block;width:6px;height:6px;border-radius:3px;background:var(--warn);margin-left:7px;vertical-align:middle}
-.empty{color:var(--mut);text-align:center;padding:14px 0;font-size:15px}
-/* docked input */
-.dock{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(to top,rgba(7,13,11,.97) 55%,rgba(7,13,11,0));z-index:4}
+@keyframes pop{from{opacity:0;transform:translateY(8px);background:rgba(52,231,166,.14)}}
+.e .ic{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-size:15px;font-weight:700}
+.e .ic.in{background:rgba(52,231,166,.14);color:var(--in)}
+.e .ic.out{background:rgba(255,201,74,.12);color:var(--out)}
+.e .t{font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.e .m{font-size:12.5px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.e .a{font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.e .a.in{color:var(--in)}
+.empty{color:var(--mut);text-align:center;padding:12px 0;font-size:15px}
+.more{display:block;width:100%;margin-top:8px;padding:10px;border-radius:12px;background:var(--glass2);font-size:14px;color:var(--mut)}
+/* dock */
+.dock{position:fixed;left:0;right:0;bottom:0;padding:8px 12px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(to top,rgba(7,13,11,.97) 60%,rgba(7,13,11,0));z-index:4}
 .dock form{max-width:560px;margin:0 auto}
-.prev{min-height:20px;font-size:13.5px;color:var(--mut);padding:0 8px 6px}
+.prev{min-height:18px;font-size:13px;color:var(--mut);padding:0 10px 5px}
 .prev b{color:var(--acc);font-weight:600}
-.bar-in{display:flex;gap:8px;align-items:center;background:rgba(18,32,27,.85);border:1px solid var(--line);border-radius:99px;padding:5px 5px 5px 18px;backdrop-filter:blur(16px);box-shadow:0 10px 40px rgba(0,0,0,.4)}
+.bar-in{display:flex;gap:8px;align-items:center;background:rgba(18,32,27,.88);border:1px solid var(--line);border-radius:99px;padding:5px 5px 5px 18px;backdrop-filter:blur(16px);box-shadow:0 10px 40px rgba(0,0,0,.4)}
 .bar-in input{border:0;background:none;padding:10px 0;min-height:44px}
 .bar-in input:focus{background:none}
-.send{width:46px;height:46px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--acc);color:#04120d;transition:transform .2s var(--ease)}
-.send:active{transform:scale(.9)}
+.send{width:46px;height:46px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--acc);color:#04120d}
+.send:active{transform:scale(.92)}
 /* sheets */
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .3s;z-index:8}
 .scrim.show{opacity:1;pointer-events:auto}
-.sheet{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;max-height:88dvh;overflow:auto;background:#0e1a16;border:1px solid var(--line);border-bottom:0;border-radius:24px 24px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .38s var(--ease);z-index:9}
-.sheet.open{transform:none}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;max-height:90dvh;overflow:auto;background:#0e1a16;border:1px solid var(--line);border-bottom:0;border-radius:24px 24px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom));transform:translateY(105%);visibility:hidden;transition:transform .38s var(--ease),visibility .38s;z-index:9}
+.sheet.open{transform:none;visibility:visible}
+.sheet.front{z-index:11}
 .grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:4px auto 12px}
-.sheet h3{margin:0 0 6px;font-size:18px}
+.sheet h3{margin:0 0 4px;font-size:19px;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .sheet label{display:block;font-size:13px;color:var(--mut);margin:14px 0 6px}
 .row{display:flex;gap:10px}.row>*{flex:1}
 .btn{min-height:48px;border-radius:14px;padding:0 16px;font-weight:600}
 .pri{background:var(--acc);color:#04120d}
 .sec{background:var(--glass2);color:var(--ink)}
-.dng{background:rgba(255,107,120,.14);color:var(--bad)}
+.dng{background:rgba(255,94,108,.14);color:var(--bad)}
+.seg{display:flex;background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px}
+.seg button{flex:1;min-height:40px;border-radius:10px;font-weight:600;color:var(--mut);transition:background .2s,color .2s}
+.seg button.on{background:var(--glass2);color:var(--ink)}
+.seg button.on.in{background:rgba(52,231,166,.18);color:var(--in)}
+.seg button.on.out{background:rgba(255,201,74,.16);color:var(--out)}
 .chk{display:flex!important;gap:12px;align-items:center;color:var(--ink)!important;font-size:15px!important}
 .chk input{width:22px;min-height:22px;flex:none;accent-color:var(--acc)}
 .rules div{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding:8px 0;font-size:14px}
 .rules button{min-height:34px;padding:0 12px;border-radius:10px;background:var(--glass2)}
 .ver{font-size:12px;color:var(--mut);font-weight:400}
 .msg{font-size:14px;color:var(--mut);min-height:20px;margin-top:8px}
+.dsum{display:flex;gap:16px;margin:6px 0 12px;font-variant-numeric:tabular-nums;font-size:15px;flex-wrap:wrap}
+.dnav{display:flex;gap:6px}
+.dnav button{width:38px;height:38px;border-radius:50%;background:var(--glass2);font-size:18px}
 /* toast */
-#toast{position:fixed;left:50%;bottom:calc(98px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#e9f7f1;color:#06140f;padding:10px 8px 10px 16px;border-radius:99px;display:flex;gap:10px;align-items:center;z-index:6;max-width:92vw;font-size:14.5px;transition:opacity .25s,transform .35s var(--ease);box-shadow:0 10px 30px rgba(0,0,0,.4)}
+#toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#e9f7f1;color:#06140f;padding:10px 8px 10px 16px;border-radius:99px;display:flex;gap:10px;align-items:center;z-index:12;max-width:92vw;font-size:14.5px;transition:opacity .25s,transform .35s var(--ease);box-shadow:0 10px 30px rgba(0,0,0,.4)}
 #toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 #toast span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #toast button{min-height:32px;padding:0 12px;border-radius:99px;background:#06140f;color:#e9f7f1;font-weight:600}
-/* hands-free */
-#hf{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;z-index:10;
+/* listening */
+#hf{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;z-index:13;
   background:radial-gradient(80% 50% at 50% 40%,rgba(52,231,166,.18),transparent 70%),rgba(5,10,8,.97);opacity:0;pointer-events:none;transition:opacity .3s}
 #hf.show{opacity:1;pointer-events:auto}
-#hfRing{width:170px;height:170px}
-#hfTitle{font-size:24px;font-weight:650;margin:18px 0 0;letter-spacing:-.01em}
+#hfRing{width:150px;height:150px}
+#hfTitle{font-size:24px;font-weight:650;margin:18px 0 0}
 #hfText{font-size:19px;min-height:56px;margin:0;max-width:30ch;color:#d4ece3}
 #hfHint{font-size:14px;color:var(--mut);margin:0;max-width:34ch}
 #hfClose{margin-top:6px;padding:10px 22px;border-radius:99px;background:var(--glass2)}
@@ -118,34 +146,47 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 <body>
 <div class="wrap">
   <div class="top">
-    <div class="brand"><i></i>Taka Log</div>
-    <div class="tools">
-      <span class="pill" id="sync">Synced</span>
-      <button class="icon" id="gear" aria-label="Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
-    </div>
+    <div class="brand"><img src="icon-192.png" alt="">Taka Log</div>
+    <button class="icon" id="gear" aria-label="Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
 
-  <p class="hello" id="hello">Good day</p>
   <div class="mon"><button id="prevM" aria-label="Previous month">‹</button><span id="monLbl"></span><button id="nextM" aria-label="Next month">›</button></div>
-  <div class="total" id="total"><sup>৳</sup>0</div>
-  <div class="count" id="count">No entries yet</div>
+
+  <div class="stats">
+    <div class="stat" id="outCard"><h3><i></i>Spent</h3><div class="big" id="outBig">৳0</div><div class="sub" id="outSub"></div></div>
+    <div class="stat r" style="color:var(--in)"><h3><i style="background:var(--in)"></i><span style="color:var(--mut)">Earned</span></h3><div class="big" id="inBig">৳0</div><div class="sub" id="inSub"></div></div>
+  </div>
+  <p class="net" id="net"></p>
 
   <div class="stage">
-    <button class="orb" id="mic" aria-label="Speak" hidden>
-      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+    <button class="orb" id="mic" aria-label="Tap to speak">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
     </button>
-    <div id="bot" class="bot idle" aria-live="polite">Tap and speak, or type below.<br>"80 on the expressway" · "how much this month?"</div>
+    <div id="bot" class="bot idle" aria-live="polite">Tap to speak<small>"spent 500 taka on lunch" · "earned 200 dollars from a client"</small></div>
   </div>
 
-  <section class="card"><h2>Where it went</h2><div id="cats"></div></section>
-  <section class="card"><h2>Entries</h2><div id="list"></div></section>
+  <section class="card">
+    <h2><span>This month</span><span class="legend"><span><i style="background:var(--in)"></i>Earned</span><span><i id="legOut" style="background:var(--out)"></i>Spent</span></span></h2>
+    <div class="fig" id="fig"><svg id="chart" role="img" aria-label="Earned and spent over the month"></svg></div>
+    <div class="figNote" id="figNote"></div>
+  </section>
+
+  <section class="card">
+    <h2><span>Pick a day</span><span style="font-weight:500">Tap to see it in detail</span></h2>
+    <div class="cal" id="cal"></div>
+  </section>
+
+  <section class="card">
+    <h2><span>Recent</span></h2>
+    <div id="list"></div>
+  </section>
 </div>
 
 <div class="dock">
   <form id="logForm" autocomplete="off">
     <div class="prev" id="prev"></div>
     <div class="bar-in">
-      <input id="say" enterkeyhint="send" placeholder="Log, change, or ask…" aria-label="Type a command">
+      <input id="say" enterkeyhint="send" placeholder="Type: spent 200 taka on lunch…" aria-label="Type a command">
       <button class="send" aria-label="Send"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
     </div>
   </form>
@@ -153,39 +194,52 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 
 <div class="scrim" id="scrim"></div>
 
-<div class="sheet" id="edit" role="dialog" aria-label="Edit entry">
-  <div class="grab"></div><h3>Edit entry</h3>
-  <div class="row"><div><label for="eAmt">Amount (৳)</label><input id="eAmt" type="number" inputmode="decimal"></div><div><label for="eDate">Date</label><input id="eDate" type="date"></div></div>
-  <label for="eItem">Item</label><input id="eItem">
+<!-- one day in detail -->
+<div class="sheet" id="daySheet" role="dialog" aria-label="Day detail">
+  <div class="grab"></div>
+  <h3><span id="dayTitle">Day</span><span class="dnav"><button id="dayPrev" aria-label="Previous day">‹</button><button id="dayNext" aria-label="Next day">›</button></span></h3>
+  <div class="dsum" id="daySum"></div>
+  <div id="dayList"></div>
+  <div class="row" style="margin-top:14px"><button class="btn pri" id="dayAdd">Add entry for this day</button><button class="btn sec" id="dayClose">Close</button></div>
+</div>
+
+<!-- edit / add an entry -->
+<div class="sheet front" id="edit" role="dialog" aria-label="Entry">
+  <div class="grab"></div>
+  <h3 id="eTitle">Edit entry</h3>
+  <div class="seg" id="eType" style="margin-top:10px"><button type="button" data-v="expense" class="out">Spent</button><button type="button" data-v="income" class="in">Earned</button></div>
+  <div class="seg" id="eCur" style="margin-top:8px"><button type="button" data-v="BDT">৳ Taka</button><button type="button" data-v="USD">$ Dollar</button></div>
+  <div class="row"><div><label for="eAmt">Amount</label><input id="eAmt" type="number" inputmode="decimal" step="any"></div><div><label for="eDate">Date</label><input id="eDate" type="date"></div></div>
+  <label for="eItem">What for</label><input id="eItem" placeholder="e.g. Expressway toll">
   <label for="eCat">Category</label><input id="eCat" list="catList">
-  <label for="eNote">Note</label><input id="eNote" placeholder="e.g. radiator fan motors">
+  <label for="eNote">Note</label><input id="eNote" placeholder="Optional details">
   <div class="row" style="margin-top:18px"><button class="btn pri" id="eSave">Save</button><button class="btn dng" id="eDel">Delete</button><button class="btn sec" id="eClose">Close</button></div>
 </div>
 
+<!-- settings -->
 <div class="sheet" id="setup" role="dialog" aria-label="Settings">
-  <div class="grab"></div><h3>Settings <span class="ver">· version 17</span></h3>
+  <div class="grab"></div><h3>Settings <span class="ver">version 20</span></h3>
   <label class="chk"><input type="checkbox" id="talk"> Speak replies out loud</label>
-  <label class="chk"><input type="checkbox" id="autoL"> Start listening when the app opens (Bixby / side button)</label>
-  <div class="row"><div><label for="addr">It calls you</label><input id="addr" placeholder="sir"></div><div><label for="voiceSel">Its voice</label><select id="voiceSel"><option value="en-GB">British</option><option value="en-IN">Indian</option><option value="en-US">American</option></select></div></div>
+  <div class="row"><div><label for="addr">It calls you</label><input id="addr" placeholder="e.g. sir, or your name"></div><div><label for="voiceSel">Its voice</label><select id="voiceSel"><option value="en-GB">British</option><option value="en-IN">Indian</option><option value="en-US">American</option></select></div></div>
   <label for="hearSel">Your accent (helps it hear you)</label>
-  <select id="hearSel"><option value="en-IN">South Asian English (Bangladesh)</option><option value="en-GB">British English</option><option value="en-US">American English</option></select>
+  <select id="hearSel"><option value="en-IN">South Asian English</option><option value="en-GB">British English</option><option value="en-US">American English</option></select>
+  <label for="rate">Dollar rate for the chart (৳ per $1)</label><input id="rate" type="number" inputmode="decimal" step="any">
   <label>Your word → category rules</label>
   <div class="row"><input id="rKw" placeholder="word, e.g. steering"><input id="rCat" placeholder="category" list="catList"></div>
   <button class="btn sec" id="addRule" style="width:100%;margin-top:8px">Add rule</button>
   <div class="rules" id="rules"></div>
-  <label for="url">Google Sheet connection</label>
-  <input id="url" placeholder="Apps Script web app URL">
-  <input id="secret" type="password" placeholder="Secret word" style="margin-top:8px">
-  <div class="row" style="margin-top:10px"><button class="btn pri" id="saveCfg">Save &amp; test</button><button class="btn sec" id="syncNow">Sync now</button></div>
+  <label>Your data stays on this phone. Keep a backup.</label>
+  <div class="row"><button class="btn sec" id="exportCsv">Export CSV</button><button class="btn sec" id="backup">Backup file</button></div>
+  <div class="row" style="margin-top:8px"><button class="btn sec" id="restoreBtn">Restore backup</button><button class="btn sec" id="sClose">Done</button></div>
+  <input type="file" id="restoreFile" accept=".json,application/json" hidden>
   <div class="msg" id="cfgMsg"></div>
-  <div class="row" style="margin-top:8px"><button class="btn sec" id="copyCsv">Copy as CSV</button><button class="btn sec" id="sClose">Done</button></div>
 </div>
 
 <div id="hf" role="dialog" aria-label="Listening">
   <button class="orb" id="hfRing" aria-label="Tap to speak again"><svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
   <p id="hfTitle">Listening…</p>
   <p id="hfText"></p>
-  <p id="hfHint">"80 taka expressway toll" · "the note is radiator fan" · "how much this month?"</p>
+  <p id="hfHint">"500 taka on lunch" · "earned 200 dollars from a client" · "how much this month?"</p>
   <button id="hfClose">Close</button>
 </div>
 <datalist id="catList"></datalist>
@@ -195,129 +249,258 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 <script src="commands.js"></script>
 <script>
 {
-const P = window.ExpenseParser;
+const P = window.ExpenseParser, C = window.TakaCommands;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt = n => '৳' + Number(n).toLocaleString('en-IN', {maximumFractionDigits: 2});
 const pad = n => String(n).padStart(2, '0');
 const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const money = (n, cur) => cur === 'USD' ? '$' + Number(n).toLocaleString('en-US', {maximumFractionDigits: 2}) : '৳' + Number(n).toLocaleString('en-IN', {maximumFractionDigits: 2});
+const spoken = (n, cur) => Number(n).toLocaleString(cur === 'USD' ? 'en-US' : 'en-IN', {maximumFractionDigits: 2}) + (cur === 'USD' ? (Number(n) === 1 ? ' dollar' : ' dollars') : ' taka');
+const cap = x => x ? x.charAt(0).toUpperCase() + x.slice(1) : x;
+const pick = a => a[Math.floor(Math.random() * a.length)];
 
 function load(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
 function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
-let entries = load('tl.entries', []);   // {id,date,time,amount,category,item,said,synced,dirty}
-let deletions = load('tl.dels', []);    // {id,date}
-let rules = load('tl.rules', {});       // keyword -> category
-let fixes = load('tl.fixes', {});       // misheard item -> what you meant ("told" -> "Tolls")
-delete rules.other; delete rules.expense;
-// One-time clean-up of item names that were corrected directly in the sheet (1 Dec 2026)
-{ const fix = {mx41ilqbz3cn4: 'Gym membership', mx41jiyonzmiq: 'Car parts', mx41x1lx11jo6: 'Credit card bill', mx41zdcxovrq4: 'Credit card bill', mx41zuxp4cbhy: 'Internet bill', mx422x5e26nti: 'Nord VPN'};
-  let changed = false;
-  for (const e of entries) if (fix[e.id] && e.item !== fix[e.id]) { e.item = fix[e.id]; changed = true; }
-  if (changed) save('tl.entries', entries); }
-let cfg = Object.assign({url: '', secret: '', talk: true, autoListen: true, addr: 'sir', voice: 'en-GB', hear: 'en-IN'}, load('tl.cfg', {}));
-let view = (() => { const d = new Date(); return {y: d.getFullYear(), m: d.getMonth()}; })();
-let editing = null, lastAdded = null, syncing = false, syncErr = '';
+let cfg = Object.assign({talk: true, addr: '', voice: 'en-GB', hear: 'en-IN', rate: 123}, load('tl.cfg', {}));
+let rules = load('tl.rules', {}); delete rules.other; delete rules.expense;
+let fixes = load('tl.fixes', {});
+const S = () => cfg.addr ? ', ' + cfg.addr : '';
+const persistSmall = () => { save('tl.rules', rules); save('tl.fixes', fixes); };
 
-// Ask the browser to keep this data even under storage pressure
-if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-
-function openSheet(id) { $(id).classList.add('open'); $('scrim').classList.add('show'); }
-function closeSheets() { document.querySelectorAll('.sheet.open').forEach(x => x.classList.remove('open')); $('scrim').classList.remove('show'); }
-let shownTotal = 0, totalAnim;
-function animateTotal(to) {
-  cancelAnimationFrame(totalAnim);
-  const from = shownTotal, t0 = performance.now(), d = 650;
-  const step = now => { const k = Math.min(1, (now - t0) / d), v = from + (to - from) * (1 - Math.pow(1 - k, 3));
-    $('total').innerHTML = '<sup>৳</sup>' + esc(Math.round(v).toLocaleString('en-IN')); shownTotal = v; if (k < 1) totalAnim = requestAnimationFrame(step); else shownTotal = to; };
-  totalAnim = requestAnimationFrame(step);
+// ---------------- storage: everything lives on this phone (IndexedDB) ----------------
+let entries = [];       // all entries, in memory for instant search
+let db = null;
+function openDB() {
+  return new Promise(res => {
+    try {
+      const r = indexedDB.open('takalog', 1);
+      r.onupgradeneeded = () => { const s = r.result.createObjectStore('entries', {keyPath: 'id'}); s.createIndex('date', 'date'); };
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => res(null);
+    } catch (e) { res(null); }
+  });
 }
-function persist() { save('tl.fixes', fixes); save('tl.entries', entries); save('tl.dels', deletions); save('tl.rules', rules); }
-function allCats() { return [...new Set(P.CATEGORIES.concat(Object.values(rules), entries.map(e => e.category)))]; }
-function monthKey(y, m) { return y + '-' + pad(m + 1); }
+function tx(mode, fn) {
+  return new Promise(res => {
+    if (!db) { save('tl.entries2', entries); return res(); }   // fallback if IndexedDB is unavailable
+    try { const t = db.transaction('entries', mode); fn(t.objectStore('entries')); t.oncomplete = () => res(); t.onerror = () => res(); } catch (e) { res(); }
+  });
+}
+const clean = e => ({id: e.id, type: e.type || 'expense', currency: e.currency || 'BDT', amount: Number(e.amount), category: e.category || 'Other', item: e.item || '', note: e.note || '', date: e.date, time: e.time || '', said: e.said || ''});
+const putAll = list => tx('readwrite', s => list.forEach(e => s.put(clean(e))));
+const delAll = list => tx('readwrite', s => list.forEach(e => s.delete(e.id)));
+async function loadAll() {
+  db = await openDB();
+  if (!db) { entries = load('tl.entries2', []); return; }
+  entries = await new Promise(res => { try { const q = db.transaction('entries').objectStore('entries').getAll(); q.onsuccess = () => res(q.result || []); q.onerror = () => res([]); } catch (e) { res([]); } });
+  // one-time move of entries from the earlier version (kept in localStorage)
+  if (!load('tl.migrated', false)) {
+    const old = load('tl.entries', []);
+    if (old.length) { const have = new Set(entries.map(e => e.id)); const add = old.filter(e => !have.has(e.id)).map(clean); entries.push(...add); await putAll(add); }
+    save('tl.migrated', true);
+  }
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+}
+
+// ---------------- numbers ----------------
+const eq = e => Number(e.amount) * (e.currency === 'USD' ? (Number(cfg.rate) || 123) : 1);   // taka-equivalent, for the chart and colours
+function totals(list) {
+  const t = {BDT: {income: 0, expense: 0}, USD: {income: 0, expense: 0}, eqIn: 0, eqOut: 0};
+  for (const e of list) { t[e.currency === 'USD' ? 'USD' : 'BDT'][e.type === 'income' ? 'income' : 'expense'] += Number(e.amount); if (e.type === 'income') t.eqIn += eq(e); else t.eqOut += eq(e); }
+  return t;
+}
+function bothLines(t, kind) {
+  const b = t.BDT[kind], u = t.USD[kind];
+  if (b && u) return [money(b, 'BDT'), '+ ' + money(u, 'USD')];
+  if (u) return [money(u, 'USD'), ''];
+  return [money(b, 'BDT'), ''];
+}
+function mix(a, b, k) { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join(''); }
+// yellow when spending is well below earnings, turning red as it catches up
+function outColor(t) {
+  if (!t.eqOut) return '#ffc94a';
+  if (!t.eqIn) return '#ffc94a';
+  const r = t.eqOut / t.eqIn;
+  if (r <= 0.5) return '#ffc94a';
+  if (r <= 0.8) return mix('#ffc94a', '#ff8a3d', (r - 0.5) / 0.3);
+  if (r <= 1) return mix('#ff8a3d', '#ff5e6c', (r - 0.8) / 0.2);
+  return '#ff5e6c';
+}
+
+// ---------------- screen ----------------
+let view = (() => { const d = new Date(); return {y: d.getFullYear(), m: d.getMonth()}; })();
+let lastAdded = null, listLimit = 25;
+const monthKey = () => view.y + '-' + pad(view.m + 1);
+const newestFirst = list => list.slice().sort((a, b) => (b.date + b.time + b.id).localeCompare(a.date + a.time + a.id));
+const byLogged = list => list.slice().sort((a, b) => b.id.length - a.id.length || b.id.localeCompare(a.id));
+function allCats() { return [...new Set(P.CATEGORIES.concat(P.INCOME_CATEGORIES, Object.values(rules), entries.map(e => e.category)))]; }
+const desc = e => { const plain = !e.item || P.normalize(e.item) === P.normalize(e.category) || /^(other|other income|expense)$/i.test(e.item); return plain ? spoken(e.amount, e.currency) : `${spoken(e.amount, e.currency)} for ${e.item}`; };
+
+function rowHTML(e) {
+  const fresh = e.id === lastAdded && Date.now() - parseInt(e.id.slice(0, 8), 36) < 2500;
+  const inc = e.type === 'income';
+  return `<div class="e${fresh ? ' new' : ''}" data-id="${esc(e.id)}"><div class="ic ${inc ? 'in' : 'out'}">${inc ? '↓' : '↑'}</div>
+    <div><div class="t">${esc(e.item || e.category)}</div><div class="m">${[P.normalize(e.item) === P.normalize(e.category) ? '' : esc(e.category), e.note ? esc(e.note) : '', e.time ? esc(e.time) : ''].filter(Boolean).join(' · ')}</div></div>
+    <div class="a${inc ? ' in' : ''}">${inc ? '+' : '−'}${esc(money(e.amount, e.currency))}</div></div>`;
+}
 
 function render() {
-  const key = monthKey(view.y, view.m);
+  const key = monthKey();
   $('monLbl').textContent = MONTHS[view.m] + ' ' + view.y;
-  const mine = entries.filter(e => e.date.startsWith(key)).sort((a, b) => (b.date + b.time + b.id).localeCompare(a.date + a.time + a.id));
-  const total = mine.reduce((s, e) => s + Number(e.amount), 0);
-  animateTotal(total); $('count').textContent = mine.length ? `${mine.length} ${mine.length === 1 ? 'entry' : 'entries'} this month` : 'No entries this month';
-
-  const by = {};
-  mine.forEach(e => by[e.category] = (by[e.category] || 0) + Number(e.amount));
-  const top = Object.entries(by).sort((a, b) => b[1] - a[1]);
-  const max = top.length ? top[0][1] : 1;
-  $('cats').innerHTML = top.length ? top.map(([c, v]) =>
-    `<div class="bar"><span>${esc(c)}</span><i style="width:${Math.max(3, v / max * 100)}%"></i><span>${esc(fmt(v))}</span></div>`).join('')
-    : '<div class="empty">Your spending by category shows up here.</div>';
-
-  let html = '', lastDay = '';
-  for (const e of mine) {
-    if (e.date !== lastDay) { lastDay = e.date; const d = new Date(e.date + 'T00:00'); html += `<div class="day">${d.toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', month: 'short'})}</div>`; }
-    const fresh = e.id === lastAdded && Date.now() - parseInt(e.id.slice(0, 8), 36) < 2500;
-    html += `<div class="e${fresh ? ' new' : ''}" data-id="${esc(e.id)}"><div>${esc(e.item)}${e.dirty ? '<span class="dot" title="Waiting to sync"></span>' : ''}</div><div class="amt">${esc(fmt(e.amount))}</div><div class="meta"><span class="chip">${esc(e.category)}</span>${esc(e.time)}${e.note ? ' · ' + esc(e.note) : ''}</div></div>`;
+  const mine = entries.filter(e => e.date && e.date.startsWith(key));
+  const t = totals(mine);
+  const [ob, os] = bothLines(t, 'expense'), [ib, is] = bothLines(t, 'income');
+  const oc = outColor(t);
+  $('outBig').textContent = ob; $('outSub').textContent = os; $('outCard').style.color = oc; $('outBig').style.color = oc;
+  $('outCard').querySelector('h3 i').style.background = oc;
+  $('inBig').textContent = ib; $('inSub').textContent = is; $('inBig').style.color = 'var(--in)';
+  $('legOut').style.background = oc;
+  const net = t.eqIn - t.eqOut;
+  $('net').innerHTML = mine.length ? `Left this month: <b style="color:${net >= 0 ? 'var(--in)' : 'var(--bad)'}">${net >= 0 ? '' : '−'}${esc(money(Math.abs(Math.round(net)), 'BDT'))}</b>${t.USD.income || t.USD.expense ? ` <span style="font-size:12px">(dollars at ৳${esc(cfg.rate)})</span>` : ''}` : '';
+  drawChart(mine, oc);
+  drawCal(mine);
+  // recent list
+  const rec = newestFirst(mine);
+  let html = '', last = '';
+  for (const e of rec.slice(0, listLimit)) {
+    if (e.date !== last) { last = e.date; html += `<div class="dh"><span>${esc(dayLabel(e.date))}</span></div>`; }
+    html += rowHTML(e);
   }
-  $('list').innerHTML = html || '<div class="empty">Nothing logged this month.</div>';
-
+  if (!rec.length) html = `<div class="empty">Nothing this month yet.<br>Tap the mic and say "spent 200 taka on lunch".</div>`;
+  if (rec.length > listLimit) html += `<button class="more" id="moreBtn">Show more (${rec.length - listLimit})</button>`;
+  $('list').innerHTML = html;
   $('catList').innerHTML = allCats().map(c => `<option value="${esc(c)}">`).join('');
-  $('rules').innerHTML = Object.entries(rules).map(([k, c]) => `<div><span>${esc(k)} → <b>${esc(c)}</b></span><button class="sec" data-rule="${esc(k)}">Remove</button></div>`).join('');
+  $('rules').innerHTML = Object.entries(rules).map(([k, c]) => `<div><span>${esc(k)} → <b>${esc(c)}</b></span><button data-rule="${esc(k)}">Remove</button></div>`).join('');
+  if ($('daySheet').classList.contains('open')) renderDay();
+}
+const dayLabel = d => { const x = new Date(d + 'T00:00'), t = new Date(); const y = new Date(); y.setDate(t.getDate() - 1);
+  if (d === ymd(t)) return 'Today'; if (d === ymd(y)) return 'Yesterday';
+  return x.toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', month: 'short'}); };
 
-  const pending = entries.filter(e => e.dirty).length + deletions.length;
-  const pill = $('sync');
-  if (!cfg.url) { pill.textContent = pending ? pending + ' saved on phone' : 'Sheet not set'; pill.className = 'pill warn'; }
-  else if (syncing) { pill.textContent = 'Syncing…'; pill.className = 'pill'; }
-  else if (pending) { pill.textContent = pending + ' waiting to sync'; pill.className = 'pill warn'; pill.title = syncErr; }
-  else { pill.textContent = 'Synced'; pill.className = 'pill'; }
+// one chart, two lines: money in vs money out, building up through the month (taka-equivalent)
+let chartData = null;
+function drawChart(mine, oc) {
+  const days = new Date(view.y, view.m + 1, 0).getDate();
+  const today = new Date(); const curMonth = view.y === today.getFullYear() && view.m === today.getMonth();
+  const upto = curMonth ? today.getDate() : days;
+  const inc = Array(days + 1).fill(0), out = Array(days + 1).fill(0);
+  for (const e of mine) { const d = +e.date.slice(8, 10); (e.type === 'income' ? inc : out)[d] += eq(e); }
+  for (let d = 1; d <= days; d++) { inc[d] += inc[d - 1]; out[d] += out[d - 1]; }
+  chartData = {days, upto, inc, out, oc};
+  paintChart();
+  const hasUsd = mine.some(e => e.currency === 'USD');
+  $('figNote').textContent = mine.length ? `Running totals in taka${hasUsd ? ` · dollars counted at ৳${cfg.rate}` : ''} · tap the chart to open a day` : '';
+}
+function paintChart() {
+  const s = $('chart'); if (!chartData) return;
+  const W = s.clientWidth || 320, H = s.clientHeight || 190, L = 6, R = 6, T = 12, B = 22;
+  const {days, upto, inc, out, oc} = chartData;
+  const max = Math.max(1, ...inc.slice(0, upto + 1), ...out.slice(0, upto + 1));
+  const x = d => L + (d - 1) / Math.max(1, days - 1) * (W - L - R), y = v => T + (1 - v / max) * (H - T - B);
+  const path = arr => { let p = ''; for (let d = 1; d <= upto; d++) p += (d === 1 ? 'M' : 'L') + x(d).toFixed(1) + ' ' + y(arr[d]).toFixed(1); return p; };
+  const area = arr => path(arr) + `L${x(upto).toFixed(1)} ${y(0)}L${x(1).toFixed(1)} ${y(0)}Z`;
+  const grid = [0.5, 1].map(k => `<line x1="${L}" x2="${W - R}" y1="${y(max * k)}" y2="${y(max * k)}" stroke="rgba(255,255,255,.06)"/>`).join('');
+  const ticks = [1, Math.ceil(days / 2), days].map(d => `<text x="${x(d)}" y="${H - 4}" fill="#8ea79e" font-size="11" text-anchor="${d === 1 ? 'start' : d === days ? 'end' : 'middle'}">${d}</text>`).join('');
+  const lab = v => v >= 1e5 ? (v / 1e5).toFixed(1).replace(/\.0$/, '') + 'L' : v >= 1e3 ? Math.round(v / 1e3) + 'k' : Math.round(v);
+  s.innerHTML = `<defs><linearGradient id="gi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34e7a6" stop-opacity=".22"/><stop offset="1" stop-color="#34e7a6" stop-opacity="0"/></linearGradient></defs>
+    ${grid}<text x="${W - R}" y="${y(max) - 3}" fill="#8ea79e" font-size="11" text-anchor="end">৳${lab(max)}</text>
+    <path d="${area(inc)}" fill="url(#gi)"/>
+    <path d="${path(inc)}" fill="none" stroke="#34e7a6" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="${path(out)}" fill="none" stroke="${oc}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${x(upto)}" cy="${y(inc[upto])}" r="3.5" fill="#34e7a6"/><circle cx="${x(upto)}" cy="${y(out[upto])}" r="3.5" fill="${oc}"/>
+    ${ticks}`;
+  s.onclick = ev => { const r = s.getBoundingClientRect(); const d = Math.min(days, Math.max(1, Math.round((ev.clientX - r.left - L) / (W - L - R) * (days - 1)) + 1)); openDay(view.y + '-' + pad(view.m + 1) + '-' + pad(d)); };
+}
+const chartRO = new ResizeObserver(paintChart); chartRO.observe($('fig'));
+
+// calendar (week starts Saturday)
+function drawCal(mine) {
+  const days = new Date(view.y, view.m + 1, 0).getDate(), first = (new Date(view.y, view.m, 1).getDay() + 1) % 7, today = ymd(new Date());
+  const has = {}; for (const e of mine) { const h = has[e.date] || (has[e.date] = {in: 0, out: 0}); h[e.type === 'income' ? 'in' : 'out']++; }
+  let h = ['Sat','Sun','Mon','Tue','Wed','Thu','Fri'].map(d => `<div class="wd">${d}</div>`).join('');
+  for (let i = 0; i < first; i++) h += '<div></div>';
+  for (let d = 1; d <= days; d++) {
+    const ds = view.y + '-' + pad(view.m + 1) + '-' + pad(d), x = has[ds];
+    h += `<button class="day${x ? ' has' : ''}${ds === today ? ' today' : ''}" data-day="${ds}">${d}<span class="dots">${x && x.in ? '<i style="background:var(--in)"></i>' : ''}${x && x.out ? '<i style="background:var(--out)"></i>' : ''}</span></button>`;
+  }
+  $('cal').innerHTML = h;
 }
 
-function preview() {
-  const v = $('say').value.trim();
-  if (!v) { $('prev').innerHTML = ''; return; }
-  const it = C.interpret(v, {pending: !!pending, rules, categories: allCats()});
-  const labels = {delete: 'Delete', edit: 'Change an entry', query: 'Question', rule: 'New rule', undo: 'Undo', help: 'Help', confirm: 'Yes', cancel: 'No', unknown: 'Ask'};
-  $('prev').innerHTML = it.type === 'add'
-    ? `<b>${esc(fmt(it.parsed.amount))}</b> · ${esc(it.parsed.category)} · ${esc(it.parsed.item)}${it.parsed.dayOffset ? ' · yesterday' : ''}`
-    : `<b>${esc(labels[it.type] || 'Ask')}</b> — tap Go`;
+// ---------------- day detail ----------------
+let dayOpen = null;
+function openDay(ds) { dayOpen = ds; renderDay(); openSheet('daySheet'); }
+function renderDay() {
+  if (!dayOpen) return;
+  const list = newestFirst(entries.filter(e => e.date === dayOpen));
+  const x = new Date(dayOpen + 'T00:00');
+  $('dayTitle').textContent = x.toLocaleDateString('en-GB', {weekday: 'long', day: 'numeric', month: 'long'});
+  const t = totals(list);
+  const parts = [];
+  const join = kind => ['BDT', 'USD'].filter(c => t[c][kind]).map(c => esc(money(t[c][kind], c))).join(' + ');
+  if (join('expense')) parts.push(`<span style="color:var(--out)">Spent ${join('expense')}</span>`);
+  if (join('income')) parts.push(`<span style="color:var(--in)">Earned ${join('income')}</span>`);
+  $('daySum').innerHTML = parts.join('') || '<span style="color:var(--mut)">Nothing logged on this day.</span>';
+  $('dayList').innerHTML = list.map(rowHTML).join('');
 }
+const shiftDay = n => { const d = new Date(dayOpen + 'T00:00'); d.setDate(d.getDate() + n); dayOpen = ymd(d); renderDay(); };
 
-function addParsed(r, text, overrides) {
+// ---------------- sheets ----------------
+function openSheet(id) { $('toast').classList.remove('show'); $(id).classList.add('open'); $('scrim').classList.add('show'); }
+function closeSheet(id) { $(id).classList.remove('open'); if (!document.querySelector('.sheet.open')) $('scrim').classList.remove('show'); }
+function closeAll() { document.querySelectorAll('.sheet.open').forEach(x => x.classList.remove('open')); $('scrim').classList.remove('show'); }
+
+// ---------------- editor (tap an entry) ----------------
+let editing = null, newDate = null;
+const segVal = id => $(id).querySelector('button.on')?.dataset.v;
+const setSeg = (id, v) => $(id).querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+['eType', 'eCur'].forEach(id => $(id).addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) setSeg(id, b.dataset.v); }));
+function openEditor(e, date) {
+  editing = e || null; newDate = date || ymd(new Date());
+  $('eTitle').textContent = e ? 'Edit entry' : 'New entry';
+  setSeg('eType', e ? e.type : 'expense'); setSeg('eCur', e ? e.currency : 'BDT');
+  $('eAmt').value = e ? e.amount : ''; $('eDate').value = e ? e.date : newDate;
+  $('eItem').value = e ? e.item : ''; $('eCat').value = e ? e.category : ''; $('eNote').value = e ? (e.note || '') : '';
+  $('eDel').hidden = !e;
+  openSheet('edit');
+  if (!e) setTimeout(() => $('eAmt').focus(), 350);
+}
+async function saveEditor() {
+  const amt = parseFloat($('eAmt').value);
+  if (!(amt > 0)) { $('eAmt').focus(); return; }
+  const type = segVal('eType'), currency = segVal('eCur');
+  const item = $('eItem').value.trim();
+  let cat = $('eCat').value.trim() || (type === 'income' ? P.categorizeIncome(item) : P.categorize(item, rules, allCats()));
+  const vals = {type, currency, amount: amt, date: $('eDate').value || newDate, item: item || cat, category: cat, note: $('eNote').value.trim()};
+  if (editing) {
+    const old = Object.assign({}, editing);
+    if (vals.category !== old.category && old.item && !/^(other|other income)$/i.test(old.item)) rules[old.item.toLowerCase()] = vals.category;
+    Object.assign(editing, vals); await putAll([editing]); persistSmall();
+    const e = editing; undoStack.push({label: 'Change reverted.', undo: async () => { Object.assign(e, old); await putAll([e]); render(); }});
+    toast('Saved');
+  } else {
+    const now = new Date();
+    const e = Object.assign({id: newId(), time: pad(now.getHours()) + ':' + pad(now.getMinutes()), said: ''}, vals);
+    entries.push(e); lastAdded = e.id; await putAll([e]);
+    undoStack.push({label: 'Removed it.', undo: () => removeList([e])});
+    toast(`Added ${money(e.amount, e.currency)}`);
+  }
+  closeSheet('edit'); render();
+}
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+// ---------------- data changes ----------------
+async function removeList(list) { const ids = new Set(list.map(e => e.id)); entries = entries.filter(e => !ids.has(e.id)); await delAll(list); render(); }
+async function restoreList(list) { const have = new Set(entries.map(e => e.id)); const add = list.filter(e => !have.has(e.id)); entries.push(...add); await putAll(add); render(); }
+async function addParsed(r, text) {
   const fx = fixes[P.normalize(r.item || '')]; if (fx) r = Object.assign({}, r, {item: fx});
-  const now = new Date(); const d = new Date(now); d.setDate(d.getDate() + (r.dayOffset || 0));
-  const e = Object.assign({id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), date: ymd(d), time: pad(now.getHours()) + ':' + pad(now.getMinutes()),
-    amount: r.amount, category: r.category, item: r.item, note: r.note || '', said: String(text || '').trim(), synced: false, dirty: true}, overrides || {});
-  entries.push(e); lastAdded = e.id; persist();
-  const dd = new Date(e.date + 'T00:00'); view = {y: dd.getFullYear(), m: dd.getMonth()};
-  render(); sync();
+  const now = new Date(), d = new Date(now); d.setDate(d.getDate() + (r.dayOffset || 0));
+  const e = {id: newId(), type: r.type || 'expense', currency: r.currency || 'BDT', amount: r.amount, category: r.category, item: r.item, note: r.note || '', date: ymd(d), time: pad(now.getHours()) + ':' + pad(now.getMinutes()), said: String(text || '').trim()};
+  entries.push(e); lastAdded = e.id; await putAll([e]);
+  view = {y: d.getFullYear(), m: d.getMonth()}; render();
   return e;
 }
-
-// ---------- The assistant: understands logging, deleting, changing, undo, questions and rules ----------
-const C = window.TakaCommands;
-let pending = null;            // action waiting for "yes"
-let awaiting = null;           // follow-up question waiting for an answer {field, id}
-const undoStack = [];
-const newestFirst = list => list.slice().sort((a, b) => b.id.length - a.id.length || b.id.localeCompare(a.id)); // most recently logged first
-const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : (w.endsWith('y') ? '' : 's'));
-const entriesWord = n => n === 1 ? '1 entry' : n + ' entries';
-const desc = e => (!e.item || P.normalize(e.item) === P.normalize(e.category) || /^(other|expense)$/i.test(e.item)) ? spokenAmount(e.amount) : `${spokenAmount(e.amount)} for ${e.item}`;
-const sumOf = list => list.reduce((s, e) => s + Number(e.amount), 0);
-function out(text, ok = true, expectReply = false) { return {text, ok, expectReply}; }
-const S = () => cfg.addr ? ', ' + cfg.addr : '';                 // ", sir"
-const pick = a => a[Math.floor(Math.random() * a.length)];
-const cap = x => x.charAt(0).toUpperCase() + x.slice(1);
-
-function deleteList(list) {
-  const ids = new Set(list.map(e => e.id));
-  for (const e of list) if (e.synced) deletions.push({id: e.id, date: e.date});
-  entries = entries.filter(e => !ids.has(e.id));
-  persist(); render(); sync();
-}
-function restoreList(list) {
-  for (const e of list) { deletions = deletions.filter(d => d.id !== e.id); entries.push(Object.assign({}, e, {dirty: true})); }
-  persist(); render(); sync();
-}
-// "told" vs "tolls", "expres" vs "expressway": same start or a small spelling distance
 function alike(a, b) {
   a = P.normalize(a || ''); b = P.normalize(b || ''); if (!a || !b) return false;
   if (a.length >= 3 && b.startsWith(a.slice(0, 3)) || b.length >= 3 && a.startsWith(b.slice(0, 3))) return true;
@@ -327,55 +510,80 @@ function alike(a, b) {
   return d[m][n] / Math.max(m, n) <= 0.4;
 }
 function applyEdit(e, ch) {
-  const old = Object.assign({}, e);
-  ch = Object.assign({}, ch);
+  const old = Object.assign({}, e); ch = Object.assign({}, ch);
   if (ch.dayOffset != null) { const d = new Date(); d.setDate(d.getDate() + ch.dayOffset); ch.date = ymd(d); }
-  if (ch.date && e.synced && ch.date.slice(0, 7) !== e.date.slice(0, 7)) deletions.push({id: e.id, date: e.date});
-  // A category fix usually means the item was misheard too ("told" -> Tolls): rename it when it was unrecognised or sounds alike
-  // an item that is only a stand-in category name ("Other", "Personal") follows the new category
+  if (ch.type && ch.type !== old.type && !ch.category) ch.category = ch.type === 'income' ? P.categorizeIncome(old.item) : P.categorize(old.item, rules, allCats());
+  if (ch.item && !ch.category && /^(other|other income)$/.test(old.category.toLowerCase())) { const c = e.type === 'income' ? P.categorizeIncome(ch.item) : P.categorize(ch.item, rules, allCats()); if (!/^other/i.test(c)) ch.category = c; }
   if (ch.category && !ch.item && ch.category !== old.category && (!old.item || allCats().some(c => P.normalize(c) === P.normalize(old.item)))) ch.item = ch.category;
   if (ch.category && !ch.item && ch.category !== old.category && (alike(old.item, ch.itemHint || ch.category) || alike(old.item, ch.category))) { ch.item = ch.itemHint || ch.category; fixes[P.normalize(old.item)] = ch.item; }
-  if (ch.item && !ch.category && old.category === 'Other') { const c = P.categorize(ch.item, rules, allCats()); if (c !== 'Other') ch.category = c; }
-  for (const k of ['amount', 'category', 'item', 'date', 'note']) if (ch[k] != null && ch[k] !== '') e[k] = k === 'amount' ? Number(ch[k]) : ch[k];
   if (ch.item && old.item && ch.item !== old.item && alike(old.item, ch.item)) fixes[P.normalize(old.item)] = ch.item;
-  // learn the old word so the same mishearing files correctly next time
-  if (ch.category && ch.category !== old.category && old.item && !/^(other|expense)$/i.test(old.item) && old.item.toLowerCase() !== old.category.toLowerCase()) rules[old.item.toLowerCase()] = ch.category;
-  e.dirty = true;
+  for (const k of ['amount', 'category', 'item', 'date', 'note', 'type', 'currency']) if (ch[k] != null && ch[k] !== '') e[k] = k === 'amount' ? Number(ch[k]) : ch[k];
+  if (ch.category && ch.category !== old.category && old.item && !/^(other|other income|expense)$/i.test(old.item) && old.item.toLowerCase() !== old.category.toLowerCase()) rules[old.item.toLowerCase()] = ch.category;
+  persistSmall(); putAll([e]);
   return old;
 }
+
+// ---------------- the assistant ----------------
+let pending = null, awaiting = null;
+const undoStack = [];
+const out = (text, ok = true, expectReply = false) => ({text, ok, expectReply});
+const entriesWord = n => n === 1 ? '1 entry' : n + ' entries';
+function moneyPhrase(t, kind) {
+  const parts = []; if (t.BDT[kind]) parts.push(spoken(t.BDT[kind], 'BDT')); if (t.USD[kind]) parts.push(spoken(t.USD[kind], 'USD'));
+  return parts.join(' and ') || 'nothing';
+}
 function findTarget(it) {
-  if (it.scope === 'last') return newestFirst(entries)[0];
+  if (it.scope === 'last') return byLogged(entries)[0];
   const base = it.time ? entries.filter(e => it.time.test(e.date)) : entries;
   return C.findMatches(base, it.words || [], it.amount, it.category)[0];
 }
-
-function handleEditOn(e, it) {
+function editOn(e, it) {
   const old = applyEdit(e, it.changes);
-  persist(); render(); sync();
-  undoStack.push({label: `Changed it back to ${desc(old)}.`, undo: () => { Object.assign(e, old, {dirty: true}); persist(); render(); sync(); }});
-  const when = it.changes.dayOffset === -1 ? ', dated yesterday' : '';
-  if (it.changes.note && Object.keys(it.changes).length === 1) return out(`Note added${S()}. ${cap(desc(e))}, ${e.category}: ${e.note}.`);
-  return out(pick([`Done${S()}. It's now ${desc(e)}, under ${e.category}${when}.`, `Corrected${S()}. ${cap(desc(e))}, under ${e.category}${when}.`]));
+  render();
+  undoStack.push({label: `Changed it back to ${desc(old)}.`, undo: async () => { Object.assign(e, old); await putAll([e]); render(); }});
+  if (it.changes.note && Object.keys(it.changes).length === 1) return out(`Note added${S()}. ${cap(desc(e))}: ${e.note}.`);
+  const kindTxt = e.type === 'income' ? 'earned' : 'spent';
+  return out(pick([`Done${S()}. It's now ${desc(e)}, ${kindTxt}, under ${e.category}.`, `Corrected${S()}. ${cap(desc(e))}, under ${e.category}.`]));
 }
 async function handle(text) {
   const it = C.interpret(text, {pending: !!pending, awaiting: !!awaiting, rules, categories: allCats()});
   if (it.type !== 'confirm' && it.type !== 'cancel') pending = null;
   const asked = awaiting; if (it.type !== 'answer') awaiting = null;
   switch (it.type) {
-    case 'confirm': { const p = pending; pending = null; return p ? p() : out(`There's nothing awaiting confirmation${S()}.`); }
+    case 'confirm': { const p = pending; pending = null; return p ? await p() : out(`There's nothing waiting for a yes${S()}.`); }
     case 'cancel': awaiting = null; return out(`Very well${S()}. Nothing has been changed.`);
+    case 'help': return out(`I can log what you spend and earn, in taka or dollars, fix or remove entries, add notes, and tell you how the month is going${S()}. Try: spent 500 taka on lunch. Earned 200 dollars from a client. Change it to 100. The note is radiator fan. How much did I earn this month? Or simply, undo.`);
+    case 'undo': { const u = undoStack.pop(); if (!u) return out(`Nothing to undo${S()}.`); await u.undo(); return out(`Reversed${S()}. ` + u.label); }
+    case 'add': {
+      const e = await addParsed(it.parsed, text);
+      undoStack.push({label: `Removed ${desc(e)}.`, undo: () => removeList([e])});
+      toast(`${e.type === 'income' ? '+' : '−'}${money(e.amount, e.currency)} · ${e.item}`);
+      const when = it.parsed.dayOffset ? ', dated yesterday' : '', noteBit = e.note ? ' Note attached.' : '';
+      if (e.type === 'income') return out(pick([`Excellent${S()}. ${cap(desc(e))} earned, under ${e.category}${when}.`, `Logged${S()}. ${cap(desc(e))} coming in, under ${e.category}${when}.`]) + noteBit);
+      return out(pick([`Logged${S()}. ${cap(desc(e))}, under ${e.category}${when}.`, `Done${S()}. ${cap(desc(e))}, filed under ${e.category}${when}.`, `Noted${S()}. ${cap(desc(e))}, in ${e.category}${when}.`]) + noteBit);
+    }
+    case 'rule': rules[it.keyword.toLowerCase()] = it.category; persistSmall(); render(); return out(`Understood${S()}. ${cap(it.keyword)} goes under ${it.category} from now on.`);
+    case 'delete': {
+      let list;
+      if (it.scope === 'last') list = byLogged(entries).slice(0, 1);
+      else if (it.scope === 'lastN') list = byLogged(entries).slice(0, it.n);
+      else if (it.scope === 'all') list = C.select(entries, it);
+      else { const e = findTarget(it); list = e ? [e] : []; }
+      if (!list.length) return out(entries.length ? `I'm afraid I can't find a matching entry${S()}.` : `There's nothing to delete${S()}.`, false);
+      const snap = list.map(e => Object.assign({}, e));
+      const what = list.length === 1 ? desc(list[0]) : entriesWord(list.length);
+      const run = async () => { await removeList(list); undoStack.push({label: `Brought back ${list.length === 1 ? desc(snap[0]) : entriesWord(snap.length)}.`, undo: () => restoreList(snap)}); return out(`Done${S()}. Removed ${what}. Say undo if you change your mind.`); };
+      if (list.length === 1 && it.scope !== 'all') return await run();
+      pending = run;
+      const scope = [it.category ? 'in ' + it.category : '', it.time ? 'from ' + it.time.label : ''].filter(Boolean).join(' ');
+      return out(`That would remove ${what}${scope ? ' ' + scope : ''}. Shall I proceed${S()}?`, true, true);
+    }
     case 'ask': {
-      let e = findTarget(it);
-      if (!e && entries.length) e = newestFirst(entries)[0];   // vague reference: assume the latest one, and say which
+      let e = findTarget(it); if (!e && entries.length) e = byLogged(entries)[0];
       if (!e) return out(`There are no entries yet${S()}.`, false);
       awaiting = {field: it.field, id: e.id};
-      const q = {
-        item: `Of course${S()}. It currently says ${e.item}. What should it be?`,
-        category: `It's under ${e.category} at the moment${S()}. Which category should it go under?`,
-        amount: `It's ${spokenAmount(e.amount)} now${S()}. What's the correct amount?`,
-        note: `What should the note say${S()}?`,
-        date: `Should it be today or yesterday${S()}?`
-      }[it.field] || `Certainly${S()}. That's ${desc(e)}, under ${e.category}. What would you like to change?`;
+      const q = {item: `Of course${S()}. It currently says ${e.item}. What should it be?`, category: `It's under ${e.category} at the moment${S()}. Which category should it go under?`, amount: `It's ${spoken(e.amount, e.currency)} now${S()}. What's the correct amount?`, note: `What should the note say${S()}?`, date: `Should it be today or yesterday${S()}?`}[it.field]
+        || `Certainly${S()}. That's ${desc(e)}, under ${e.category}. What would you like to change?`;
       return out(q, true, true);
     }
     case 'answer': {
@@ -388,135 +596,55 @@ async function handle(text) {
       if (asked.field === 'item') ch.item = cap(ans);
       else if (asked.field === 'note') ch.note = cap(ans);
       else if (asked.field === 'category') { const k = allCats().find(c => P.normalize(c) === P.normalize(ans)) || (P.categorize(ans, rules, allCats()) !== 'Other' ? P.categorize(ans, rules, allCats()) : ans.replace(/\b[a-z]/g, c => c.toUpperCase())); ch.category = k; ch.itemHint = cap(ans); }
-      else if (asked.field === 'amount') { const r = P.parse(ans + ' tk'); if (!r.ok) { awaiting = asked; return out(`I didn't catch the amount${S()}. Once more?`, false, true); } ch.amount = r.amount; }
+      else if (asked.field === 'amount') { const r = P.parse(ans + (/\b(dollars?|usd|taka|tk)\b/i.test(ans) ? '' : ' tk')); if (!r.ok) { awaiting = asked; return out(`I didn't catch the amount${S()}. Once more?`, false, true); } ch.amount = r.amount; if (/\b(dollars?|usd|taka|tk)\b/i.test(ans)) ch.currency = r.currency; }
       else if (asked.field === 'date') { if (/yesterday/i.test(ans)) ch.dayOffset = -1; else if (/today/i.test(ans)) ch.dayOffset = 0; else { awaiting = asked; return out(`Today or yesterday${S()}?`, false, true); } }
       else {
-        // open question ("what would you like to change?") — work out which field the answer is about
         const sub = it.sub || {};
-        const amt = /^\s*[\d.,]+\s*(k|lakh|thousand|tk|taka)?\s*$/i.test(ans) || /^(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|a hundred|hundred)\b/i.test(ans) ? P.parse(ans + ' tk') : null;
+        const amt = /^\s*[\d.,]+\s*(k|lakh|thousand|tk|taka|dollars?|usd)?\s*$/i.test(ans) ? P.parse(ans) : null;
         const known = allCats().find(c => P.normalize(c) === P.normalize(ans));
         if (sub.type === 'edit') Object.assign(ch, sub.changes);
-        else if (amt && amt.ok) ch.amount = amt.amount;
+        else if (amt && amt.ok) { ch.amount = amt.amount; if (/[a-z]/i.test(ans)) ch.currency = amt.currency; }
         else if (known) ch.category = known;
         else if (/^(yesterday|today)$/i.test(ans)) ch.dayOffset = /yesterday/i.test(ans) ? -1 : 0;
         else if (P.categorize(ans, rules, allCats()) !== 'Other') { ch.category = P.categorize(ans, rules, allCats()); ch.item = cap(ans); }
         else { awaiting = asked; return out(`The item, category, amount or note${S()}?`, false, true); }
       }
-      const old = applyEdit(e, ch);
-      persist(); render(); sync();
-      undoStack.push({label: `Changed it back to ${desc(old)}.`, undo: () => { Object.assign(e, old, {dirty: true}); persist(); render(); sync(); }});
-      if (ch.note && Object.keys(ch).length === 1) return out(`Note added${S()}: ${e.note}.`);
-      return out(pick([`Done${S()}. It's now ${desc(e)}, under ${e.category}.`, `Updated${S()}. ${cap(desc(e))}, under ${e.category}.`]));
-    }
-    case 'help': return out(`I can log expenses, correct or remove them, attach notes, and tell you where the money went${S()}. Try: spent 80 on the expressway. Change it to 100. Move it to Car. The note is radiator fan motors. How much this month? Delete the last entry. Or simply, undo.`);
-    case 'undo': { const u = undoStack.pop(); if (!u) return out(`Nothing to undo${S()}.`); u.undo(); return out(`Reversed${S()}. ` + u.label); }
-    case 'add': {
-      const e = addParsed(it.parsed, text);
-      undoStack.push({label: `Removed ${desc(e)}.`, undo: () => deleteList([e])});
-      toast(`${fmt(e.amount)} · ${e.item} · ${e.category}`);
-      const when = it.parsed.dayOffset ? ', dated yesterday' : '';
-      const noteBit = e.note ? ' Note attached.' : '';
-      return out(pick([`Logged${S()}. ${desc(e)}, under ${e.category}${when}.`, `Done${S()}. ${cap(desc(e))}, filed under ${e.category}${when}.`, `Noted${S()}. ${cap(desc(e))}, in ${e.category}${when}.`]) + noteBit);
-    }
-    case 'rule': {
-      rules[it.keyword.toLowerCase()] = it.category; persist(); render();
-      return out(`Understood${S()}. ${cap(it.keyword)} goes under ${it.category} from now on.`);
-    }
-    case 'delete': {
-      let list;
-      if (it.scope === 'last') list = newestFirst(entries).slice(0, 1);
-      else if (it.scope === 'lastN') list = newestFirst(entries).slice(0, it.n);
-      else if (it.scope === 'all') list = C.select(entries, it);
-      else { const e = findTarget(it); list = e ? [e] : []; }
-      if (!list.length) return out(entries.length ? `I'm afraid I can't find a matching entry${S()}.` : `There's nothing to delete${S()}.`, false);
-      const snap = list.map(e => Object.assign({}, e));
-      const what = list.length === 1 ? desc(list[0]) : entriesWord(list.length) + ` totalling ${spokenAmount(sumOf(list))}`;
-      const run = () => { deleteList(list); undoStack.push({label: `Brought back ${list.length === 1 ? desc(snap[0]) : entriesWord(snap.length)}.`, undo: () => restoreList(snap)}); return out(`Done${S()}. Removed ${what}. Say undo if you change your mind.`); };
-      if (list.length === 1 && it.scope !== 'all') return run();
-      pending = run;
-      const scope = [it.category ? 'in ' + it.category : '', it.time ? 'from ' + it.time.label : ''].filter(Boolean).join(' ');
-      return out(`That would remove ${what}${scope ? ' ' + scope : ''}. Shall I proceed${S()}?`, true, true);
+      return editOn(e, {changes: ch});
     }
     case 'edit': {
-      let e = findTarget(it);
-      if (!e && it.scope === 'match' && entries.length) {
-        const last = newestFirst(entries)[0];
-        pending = () => { const r = handleEditOn(last, it); return r; };
-        return out(`I can't find that one${S()}. Did you mean the last entry, ${desc(last)}, under ${last.category}?`, true, true);
-      }
-      if (!e) return out(`There are no entries yet${S()}.`, false);
-      return handleEditOn(e, it);
-    }
-    case 'edit-unused': {
       const e = findTarget(it);
-      if (!e) return out(`I'm afraid I can't find that entry${S()}.`, false);
-      const old = applyEdit(e, it.changes);
-      persist(); render(); sync();
-      undoStack.push({label: `Changed it back to ${desc(old)}.`, undo: () => { Object.assign(e, old, {dirty: true}); persist(); render(); sync(); }});
-      const when = it.changes.dayOffset === -1 ? ', dated yesterday' : '';
-      if (it.changes.note && Object.keys(it.changes).length === 1) return out(`Note added${S()}. ${cap(desc(e))}, ${e.category}: ${e.note}.`);
-      return out(pick([`Done${S()}. It's now ${desc(e)}, under ${e.category}${when}.`, `Corrected${S()}. ${cap(desc(e))}, under ${e.category}${when}.`]));
+      if (!e && it.scope === 'match' && entries.length) { const last = byLogged(entries)[0]; pending = async () => editOn(last, it); return out(`I can't find that one${S()}. Did you mean the last entry, ${desc(last)}, under ${last.category}?`, true, true); }
+      if (!e) return out(`There are no entries yet${S()}.`, false);
+      return editOn(e, it);
     }
     case 'query': {
-      if (it.what === 'last') { const e = newestFirst(entries)[0]; return out(e ? `Your last entry was ${desc(e)}, under ${e.category}${e.note ? ', note: ' + e.note : ''}.` : `No entries yet${S()}.`); }
+      if (it.what === 'last') { const e = byLogged(entries)[0]; return out(e ? `Your last entry was ${desc(e)}, ${e.type === 'income' ? 'earned' : 'spent'}, under ${e.category}${e.note ? ', note: ' + e.note : ''}.` : `No entries yet${S()}.`); }
       let list = entries.filter(e => it.time.test(e.date));
+      if (it.cur) list = list.filter(e => e.currency === it.cur);
       if (it.category) list = list.filter(e => e.category === it.category);
-      if (it.words && it.words.length) { const byCat = P.categorize(it.words.join(' '), rules, allCats()); const m = C.findMatches(list, it.words, null, null); list = m.length ? m : (byCat !== 'Other' ? list.filter(e => e.category === byCat) : []); }
+      if (it.words && it.words.length) { const m = C.findMatches(list, it.words, null, null); const byCat = P.categorize(it.words.join(' '), rules, allCats()); list = m.length ? m : (byCat !== 'Other' ? list.filter(e => e.category === byCat) : []); }
       const label = (it.category ? ' on ' + it.category : (it.words && it.words.length ? ' on ' + it.words.join(' ') : '')) + ' ' + it.time.label;
-      if (!list.length) return out(`Nothing recorded${label}${S()}.`);
-      if (it.what === 'count') return out(`${cap(entriesWord(list.length))}${label}${S()}.`);
-      if (it.what === 'biggest') { const b = list.reduce((a, e) => Number(e.amount) > Number(a.amount) ? e : a); return out(`Your largest expense${label} was ${desc(b)}, on ${new Date(b.date + 'T00:00').toLocaleDateString('en-GB', {day: 'numeric', month: 'long'})}.`); }
-      if (it.what === 'breakdown') {
-        const by = {}; list.forEach(e => by[e.category] = (by[e.category] || 0) + Number(e.amount));
-        const top = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([c, v]) => `${c} ${spokenAmount(v)}`).join(', ');
-        return out(`${cap(it.time.label)}, ${spokenAmount(sumOf(list))} in total${S()}. ${top}.`);
+      const t = totals(list);
+      if (it.what === 'net' || it.kind === 'net') {
+        const lines = ['BDT', 'USD'].filter(c => t[c].income || t[c].expense).map(c => { const n = t[c].income - t[c].expense; return `${n >= 0 ? 'up' : 'down'} ${spoken(Math.abs(n), c)}`; });
+        return out(lines.length ? `${cap(it.time.label)} you're ${lines.join(', and ')}${S()}. You earned ${moneyPhrase(t, 'income')} and spent ${moneyPhrase(t, 'expense')}.` : `Nothing recorded ${it.time.label}${S()}.`);
       }
-      return out(`You've spent ${spokenAmount(sumOf(list))}${label}${S()}, across ${entriesWord(list.length)}.`);
+      const kind = it.kind === 'income' ? 'income' : 'expense';
+      list = list.filter(e => (e.type || 'expense') === kind);
+      if (!list.length) return out(`Nothing ${kind === 'income' ? 'earned' : 'spent'}${label}${S()}.`);
+      if (it.what === 'count') return out(`${cap(entriesWord(list.length))}${label}${S()}.`);
+      if (it.what === 'biggest') { const b = list.reduce((a, e) => eq(e) > eq(a) ? e : a); return out(`Your largest ${kind === 'income' ? 'earning' : 'expense'}${label} was ${desc(b)}, on ${new Date(b.date + 'T00:00').toLocaleDateString('en-GB', {day: 'numeric', month: 'long'})}.`); }
+      if (it.what === 'breakdown') {
+        const by = {}; list.forEach(e => by[e.category] = (by[e.category] || 0) + eq(e));
+        const top = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([c, v]) => `${c} ${spoken(Math.round(v), 'BDT')}`).join(', ');
+        return out(`${cap(it.time.label)}${S()}, ${kind === 'income' ? 'you earned' : 'you spent'} ${moneyPhrase(totals(list), kind)}. ${top}.`);
+      }
+      return out(`You've ${kind === 'income' ? 'earned' : 'spent'} ${moneyPhrase(totals(list), kind)}${label}${S()}, across ${entriesWord(list.length)}.`);
     }
-    default: return await askAI(text);
+    default: return out(`I'm afraid I didn't catch that${S()}. Try "spent 500 taka on lunch", or ask what I can do.`, false);
   }
 }
-
-// Anything the built-in commands don't cover goes to the AI (if set up in the Google Sheet script)
-async function askAI(text) {
-  const fallback = out(`I'm afraid I didn't catch that${S()}. Try again, or ask what I can do.`, false);
-  if (!cfg.url || !navigator.onLine) return fallback;
-  try {
-    const compact = newestFirst(entries).slice(0, 300).map(e => [e.id, e.date, e.amount, e.category, e.item].join('|')).join('\n');
-    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 25000);
-    const res = await fetch(cfg.url, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, signal: ctl.signal,
-      body: JSON.stringify({secret: cfg.secret, ask: {text, today: ymd(new Date()), categories: allCats(), entries: compact}})});
-    clearTimeout(tm);
-    const r = await res.json();
-    if (r.ok && r.say == null && r.ops == null) r.ok = false, r.error = 'no-ai'; // older sheet script without AI mode
-    if (!r.ok) return r.error === 'no-ai' ? out(`I'm afraid I didn't catch that${S()}. Try again, or ask what I can do.`, false) : fallback;
-    const ops = Array.isArray(r.ops) ? r.ops : [];
-    const run = () => {
-      const snapAll = entries.map(e => Object.assign({}, e)), rules0 = Object.assign({}, rules);
-      for (const op of ops) {
-        if (op.op === 'add' && Number(op.amount) > 0) addParsed({amount: Number(op.amount), category: op.category || 'Other', item: op.item || op.category || 'Expense'}, text, op.date ? {date: op.date} : null);
-        else if (op.op === 'update') { const e = entries.find(x => x.id === op.id); if (e) applyEdit(e, op); }
-        else if (op.op === 'delete') deleteList(entries.filter(e => (op.ids || []).includes(e.id)));
-        else if (op.op === 'rule' && op.keyword && op.category) rules[String(op.keyword).toLowerCase()] = op.category;
-      }
-      if (ops.length) undoStack.push({label: 'I reversed those changes.', undo: () => {
-        const keep = new Set(snapAll.map(e => e.id));
-        entries.filter(e => !keep.has(e.id) && e.synced).forEach(e => deletions.push({id: e.id, date: e.date})); // added by AI -> remove from sheet
-        deletions = deletions.filter(d => !keep.has(d.id));                                                      // deleted by AI -> cancel deletion
-        entries = snapAll.map(e => Object.assign({}, e, {dirty: true}));                                         // re-send originals
-        Object.keys(rules).forEach(k => delete rules[k]); Object.assign(rules, rules0);
-        persist(); render(); sync();
-      }});
-      persist(); render(); sync();
-      return out(r.say || `Done${S()}.`);
-    };
-    const delCount = ops.filter(o => o.op === 'delete').reduce((n, o) => n + (o.ids || []).length, 0);
-    if (delCount > 1) { pending = run; return out(`${r.say || ''} That deletes ${entriesWord(delCount)}. Should I go ahead? Say yes or no.`.trim(), true, true); }
-    return run();
-  } catch (e) { return fallback; }
-}
-
-async function converse(text, handsFree) {
+async function converse(text) {
   text = String(text || '').trim(); if (!text) return null;
   $('bot').classList.remove('idle', 'bad'); $('bot').textContent = '…';
   const r = await handle(text);
@@ -525,7 +653,7 @@ async function converse(text, handsFree) {
   return r;
 }
 
-// Spoken + buzz confirmation. Android's built-in voice works offline.
+// ---------------- voice out ----------------
 function reply(text, ok) {
   try { navigator.vibrate && navigator.vibrate(ok ? 40 : [60, 60, 60]); } catch (e) {}
   chime(ok);
@@ -534,192 +662,131 @@ function reply(text, ok) {
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     const want = cfg.voice || 'en-GB', vs = speechSynthesis.getVoices().filter(v => v.lang.replace('_', '-').startsWith(want));
-    const v = vs.find(v => /male|daniel|arthur|george|oliver|rishi|uk english male/i.test(v.name) && !/female/i.test(v.name)) || vs.find(v => v.localService) || vs[0] || speechSynthesis.getVoices().find(v => v.lang.startsWith('en'));
-    if (v) u.voice = v;
-    u.lang = v ? v.lang : want; u.rate = 0.98; u.pitch = 0.82;   // deeper, unhurried
+    const v = vs.find(v => /male|daniel|arthur|george|oliver|rishi/i.test(v.name) && !/female/i.test(v.name)) || vs.find(v => v.localService) || vs[0] || speechSynthesis.getVoices().find(v => v.lang.startsWith('en'));
+    if (v) u.voice = v; u.lang = v ? v.lang : want; u.rate = 0.98; u.pitch = 0.82;
     speechSynthesis.speak(u);
   } catch (e) {}
 }
 let actx;
-function chime(ok) { // short tone, so there's feedback even if the spoken reply is blocked
+function chime(ok) {
   try {
     actx = actx || new (window.AudioContext || window.webkitAudioContext)();
     if (actx.state === 'suspended') actx.resume();
     const t = actx.currentTime, notes = ok ? [660, 880] : [440, 330];
     notes.forEach((f, i) => { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = f; o.connect(g); g.connect(actx.destination);
-      g.gain.setValueAtTime(0.0001, t + i * 0.13); g.gain.exponentialRampToValueAtTime(0.25, t + i * 0.13 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.13 + 0.12);
+      g.gain.setValueAtTime(0.0001, t + i * 0.13); g.gain.exponentialRampToValueAtTime(0.22, t + i * 0.13 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.13 + 0.12);
       o.start(t + i * 0.13); o.stop(t + i * 0.13 + 0.13); });
   } catch (e) {}
 }
-function spokenAmount(n) { return Number(n).toLocaleString('en-IN', {maximumFractionDigits: 2}) + ' taka'; }
+const hush = () => { try { speechSynthesis.cancel(); } catch (e) {} };
 
-function removeEntry(id) {
-  const e = entries.find(x => x.id === id); if (!e) return;
-  entries = entries.filter(x => x.id !== id);
-  if (e.synced) deletions.push({id: e.id, date: e.date});
-  persist(); render(); sync();
-}
-
-let toastT;
-function toast(msg) {
-  $('toastMsg').textContent = msg; $('toast').classList.add('show');
-  clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('show'), 4500);
-}
-
-async function sync() {
-  if (syncing || !cfg.url) { render(); return; }
-  const adds = entries.filter(e => e.dirty).map(e => ({...e})); // snapshot, so edits made mid-sync stay pending
-  const dels = deletions.slice();
-  if (!adds.length && !dels.length) { render(); return; }
-  syncing = true; render();
-  try {
-    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 20000);
-    const res = await fetch(cfg.url, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, signal: ctl.signal,
-      body: JSON.stringify({secret: cfg.secret, add: adds.map(({id, date, time, amount, category, item, said, note}) => ({id, date, time, amount, category, item, said, note: note || ''})), del: dels})});
-    clearTimeout(t);
-    const out = await res.json();
-    if (!out.ok) throw new Error(out.error || 'Sheet refused the update');
-    const done = new Set(out.done || []);
-    entries.forEach(e => { if (done.has(e.id) && adds.find(a => a.id === e.id && a.amount === e.amount && a.category === e.category && a.item === e.item && a.date === e.date)) { e.dirty = false; e.synced = true; } });
-    deletions = deletions.filter(d => !done.has(d.id));
-    syncErr = ''; persist();
-  } catch (err) { syncErr = err.name === 'AbortError' ? 'No connection' : String(err.message || err); }
-  syncing = false; render();
-}
-
-// --- events ---
-$('say').addEventListener('input', preview);
-$('logForm').addEventListener('submit', async ev => { ev.preventDefault(); const v = $('say').value; $('say').value = ''; preview(); await converse(v, false); });
-$('prevM').onclick = () => { view.m--; if (view.m < 0) { view.m = 11; view.y--; } render(); };
-$('nextM').onclick = () => { view.m++; if (view.m > 11) { view.m = 0; view.y++; } render(); };
-$('undo').onclick = () => { $('toast').classList.remove('show'); converse('undo', false); };
-
-$('list').addEventListener('click', ev => {
-  const row = ev.target.closest('.e'); if (!row) return;
-  editing = entries.find(e => e.id === row.dataset.id); if (!editing) return;
-  $('eAmt').value = editing.amount; $('eDate').value = editing.date; $('eItem').value = editing.item; $('eCat').value = editing.category; $('eNote').value = editing.note || '';
-  openSheet('edit');
-});
-$('eClose').onclick = () => closeSheets();
-$('eDel').onclick = () => { if (editing) removeEntry(editing.id); closeSheets(); };
-$('eSave').onclick = () => {
-  if (!editing) return;
-  const amt = parseFloat($('eAmt').value); if (!(amt > 0)) { $('eAmt').focus(); return; }
-  const cat = $('eCat').value.trim() || 'Other';
-  if (cat !== editing.category && editing.item && !/^(other|expense)$/i.test(editing.item) && editing.item.toLowerCase() !== editing.category.toLowerCase()) rules[editing.item.toLowerCase()] = cat; // remember for next time
-  if (editing.synced && $('eDate').value.slice(0, 7) !== editing.date.slice(0, 7)) deletions.push({id: editing.id, date: editing.date}); // moved month
-  Object.assign(editing, {amount: amt, date: $('eDate').value || editing.date, item: $('eItem').value.trim() || cat, category: cat, note: $('eNote').value.trim(), dirty: true});
-  persist(); closeSheets(); render(); sync();
-};
-
-// One-time setup link: …/index.html#cfg=<base64 JSON {url,secret}>. The hash never leaves the phone.
-if (location.hash.startsWith('#cfg=')) {
-  try {
-    const c = JSON.parse(atob(decodeURIComponent(location.hash.slice(5))));
-    if (c.url) { cfg.url = c.url; cfg.secret = c.secret || ''; save('tl.cfg', cfg); setTimeout(() => toast('Connected to your Google Sheet'), 300); }
-  } catch (e) {}
-  history.replaceState(null, '', location.pathname);
-}
-$('url').value = cfg.url; $('secret').value = cfg.secret; $('talk').checked = cfg.talk; $('autoL').checked = cfg.autoListen;
-$('autoL').onchange = () => { cfg.autoListen = $('autoL').checked; save('tl.cfg', cfg); };
-$('addr').value = cfg.addr; $('voiceSel').value = cfg.voice; $('hearSel').value = cfg.hear;
-$('addr').onchange = () => { cfg.addr = $('addr').value.trim(); save('tl.cfg', cfg); };
-$('voiceSel').onchange = () => { cfg.voice = $('voiceSel').value; save('tl.cfg', cfg); reply(`Voice changed${S()}. How do I sound?`, true); };
-$('hearSel').onchange = () => { cfg.hear = $('hearSel').value; save('tl.cfg', cfg); };
-$('talk').onchange = () => { cfg.talk = $('talk').checked; save('tl.cfg', cfg); if (cfg.talk) reply('Okay, I will confirm out loud.', true); };
-if (window.speechSynthesis) speechSynthesis.getVoices(); // warm up voice list
-if (!cfg.url) openSheet('setup');
-$('gear').onclick = () => openSheet('setup');
-$('sClose').onclick = closeSheets; $('scrim').onclick = closeSheets;
-{ const h = new Date().getHours(); $('hello').textContent = (h < 5 ? 'Up late' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening') + (cfg.addr ? ', ' + cfg.addr : ''); }
-$('saveCfg').onclick = async () => {
-  cfg.url = $('url').value.trim(); cfg.secret = $('secret').value.trim(); save('tl.cfg', cfg);
-  $('cfgMsg').textContent = 'Testing…';
-  try {
-    const res = await fetch(cfg.url, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify({secret: cfg.secret, add: [], del: []})});
-    const out = await res.json();
-    $('cfgMsg').textContent = out.ok ? 'Connected to your sheet.' : 'Sheet answered: ' + (out.error || 'error');
-    if (out.ok) sync();
-  } catch (e) { $('cfgMsg').textContent = 'Could not reach the sheet (saved anyway — check the URL, or you may be offline).'; }
-};
-$('syncNow').onclick = sync;
-$('addRule').onclick = () => { const k = $('rKw').value.trim().toLowerCase(), c = $('rCat').value.trim(); if (!k || !c) return; rules[k] = c; $('rKw').value = $('rCat').value = ''; persist(); render(); };
-$('rules').addEventListener('click', ev => { const k = ev.target.dataset.rule; if (k) { delete rules[k]; persist(); render(); } });
-$('copyCsv').onclick = async () => {
-  const key = monthKey(view.y, view.m);
-  const rows = [['Date','Time','Amount','Category','Item']].concat(entries.filter(e => e.date.startsWith(key)).map(e => [e.date, e.time, e.amount, e.category, e.item]));
-  const csv = rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
-  try { await navigator.clipboard.writeText(csv); toast('Copied CSV'); } catch (e) { toast('Copy not allowed here'); }
-};
-
-// Voice: in-app recognition (needs internet) — hands-free when the app is opened by Bixby or the side button.
+// ---------------- voice in ----------------
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-let rec = null, lastListen = 0, hfTimer;
-function hfShow(title, text, on) {
-  $('hf').classList.add('show'); $('hf').classList.toggle('on', !!on); $('hfRing').classList.toggle('on', !!on);
-  $('hfTitle').textContent = title; $('hfText').textContent = text || '';
-}
-function hfHide() { $('hf').classList.remove('show', 'on'); $('hfRing').classList.remove('on'); clearTimeout(hfTimer); if (rec) try { rec.abort(); } catch (e) {} }
-let retries = 0;
-// Of the recogniser's guesses, use the first one that reads as a real command
+let rec = null, hfTimer, retries = 0;
+function hfShow(title, text, on) { $('hf').classList.add('show'); $('hfRing').classList.toggle('on', !!on); $('hfTitle').textContent = title; $('hfText').textContent = text || ''; }
+function hfHide() { $('hf').classList.remove('show'); $('hfRing').classList.remove('on'); clearTimeout(hfTimer); if (rec) try { rec.abort(); } catch (e) {} }
 function bestGuess(r) {
   const alts = Array.from({length: r.length}, (_, i) => r[i].transcript).filter(Boolean);
-  for (const a of alts) { const it = C.interpret(a, {pending: !!pending, rules, categories: allCats()}); if (it.type !== 'unknown') return a; }
+  for (const a of alts) if (C.interpret(a, {pending: !!pending, awaiting: !!awaiting, rules, categories: allCats()}).type !== 'unknown') return a;
   return alts[0];
 }
-function listen(handsFree, isRetry) {
+function listen(isRetry) {
   if (!isRetry) retries = 0;
-  if (!SR) { if (handsFree) return; toast('Voice not supported here — use the keyboard mic'); return; }
+  if (!SR) { toast('Voice needs Chrome — or use the mic on your keyboard'); $('say').focus(); return; }
   if (rec) { try { rec.stop(); } catch (e) {} return; }
-  if (!navigator.onLine) {
-    if (handsFree) { hfShow('No internet', 'Tap the box and use the mic on your keyboard instead.'); reply('No internet. Use the keyboard mic.', false); hfTimer = setTimeout(hfHide, 4000); }
-    else { toast('Offline — use the mic on your keyboard instead'); $('say').focus(); }
-    return;
-  }
-  lastListen = Date.now();
-  let heard = '', logged = false;
+  if (!navigator.onLine) { toast('Offline — use the mic on your keyboard instead'); $('say').focus(); return; }
+  let heard = '', done = false;
   rec = new SR(); rec.lang = cfg.hear || 'en-IN'; rec.interimResults = true; rec.maxAlternatives = 5;
-  $('mic').classList.add('on');
-  hfShow('Listening…', '', true);
+  $('mic').classList.add('on'); hfShow('Listening…', '', true);
   rec.onresult = async ev => {
-    const r = ev.results[ev.results.length - 1]; heard = r[0].transcript;
-    $('hfText').textContent = heard;
-    if (r.isFinal) {
-      logged = true; $('hfTitle').textContent = 'Working…';
-      heard = bestGuess(r) || heard; $('hfText').textContent = heard;
-      const res = await converse(heard, true);
-      if (!res.ok && retries < 1 && !/can't find|nothing/i.test(res.text)) { retries++; hfShow('Once more?', `Heard: "${heard}"`); hfTimer = setTimeout(() => listen(true, true), Math.min(6000, 1400 + res.text.length * 55)); return; }
-      hfShow(res.ok ? (res.expectReply ? 'Confirm?' : 'Done ✓') : 'Hmm', res.text);
-      const wait = Math.min(9000, 1200 + res.text.length * 55);
-      if (res.expectReply) hfTimer = setTimeout(() => listen(true), wait);   // listen for "yes" / "no"
-      else hfTimer = setTimeout(hfHide, Math.max(2500, wait));
-    }
+    const r = ev.results[ev.results.length - 1]; heard = r[0].transcript; $('hfText').textContent = heard;
+    if (!r.isFinal) return;
+    done = true; $('hfTitle').textContent = 'Working…';
+    heard = bestGuess(r) || heard; $('hfText').textContent = heard;
+    const res = await converse(heard);
+    if (!res.ok && retries < 1 && !/can't find|nothing/i.test(res.text)) { retries++; hfShow('Once more?', `Heard: "${heard}"`); hfTimer = setTimeout(() => listen(true), Math.min(6000, 1400 + res.text.length * 55)); return; }
+    hfShow(res.ok ? (res.expectReply ? 'Your answer?' : 'Done ✓') : 'Hmm', res.text);
+    const wait = Math.min(9000, 1200 + res.text.length * 55);
+    hfTimer = setTimeout(res.expectReply ? () => listen(true) : hfHide, res.expectReply ? wait : Math.max(2500, wait));
   };
   rec.onerror = ev => {
-    if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') hfShow('Tap the mic to start', 'Chrome needs one tap the first time to allow the microphone.');
-    else if (ev.error === 'no-speech') { if (retries < 1) { retries++; hfShow('Listening…', 'Go ahead…', true); setTimeout(() => listen(true, true), 300); } else hfShow("I didn't hear anything", 'Tap the mic and say it again.'); }
+    if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') hfShow('Microphone blocked', 'Allow the microphone for this app, then tap again.');
+    else if (ev.error === 'no-speech') { if (retries < 1) { retries++; setTimeout(() => listen(true), 300); } else hfShow("I didn't hear anything", 'Tap the mic and say it again.'); }
     else if (ev.error !== 'aborted') hfShow('Voice not available', 'Use the mic on your keyboard instead.');
   };
-  rec.onend = () => { rec = null; $('mic').classList.remove('on'); $('hf').classList.remove('on'); $('hfRing').classList.remove('on'); if (!logged && !heard && $('hfTitle').textContent === 'Listening…') hfShow("I didn't hear anything", 'Tap the mic and say it again.'); };
+  rec.onend = () => { rec = null; $('mic').classList.remove('on'); $('hfRing').classList.remove('on'); if (!done && !heard && $('hfTitle').textContent === 'Listening…') hfShow("I didn't hear anything", 'Tap the mic and say it again.'); };
   try { rec.start(); } catch (e) { rec = null; hfShow('Tap the mic to start', ''); }
 }
-if (SR) $('mic').hidden = false;
-const hush = () => { try { speechSynthesis.cancel(); } catch (e) {} };   // tapping the mic cuts the reply short
-$('mic').onclick = () => { hush(); listen(false); };
+
+// ---------------- toast ----------------
+let toastT;
+function toast(msg) { $('toastMsg').textContent = msg; $('toast').classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('show'), 4500); }
+
+// ---------------- events ----------------
+$('mic').onclick = () => { hush(); listen(); };
 $('hfRing').onclick = () => { hush(); clearTimeout(hfTimer); listen(true); };
-$('say').addEventListener('focus', hush);
 $('hfClose').onclick = hfHide;
+$('say').addEventListener('focus', hush);
+$('say').addEventListener('input', () => {
+  const v = $('say').value.trim(); if (!v) { $('prev').innerHTML = ''; return; }
+  const it = C.interpret(v, {pending: !!pending, awaiting: !!awaiting, rules, categories: allCats()});
+  const labels = {delete: 'Delete', edit: 'Change an entry', query: 'Question', rule: 'New rule', undo: 'Undo', help: 'Help', confirm: 'Yes', cancel: 'No', ask: 'Change an entry', answer: 'Answer'};
+  $('prev').innerHTML = it.type === 'add' ? `<b>${it.parsed.type === 'income' ? '+' : '−'}${esc(money(it.parsed.amount, it.parsed.currency))}</b> · ${esc(it.parsed.category)} · ${esc(it.parsed.item)}` : `<b>${esc(labels[it.type] || 'Hmm')}</b> — tap send`;
+});
+$('logForm').addEventListener('submit', async ev => { ev.preventDefault(); const v = $('say').value; $('say').value = ''; $('prev').innerHTML = ''; await converse(v); });
+$('prevM').onclick = () => { view.m--; if (view.m < 0) { view.m = 11; view.y--; } listLimit = 25; render(); };
+$('nextM').onclick = () => { view.m++; if (view.m > 11) { view.m = 0; view.y++; } listLimit = 25; render(); };
+$('undo').onclick = () => { $('toast').classList.remove('show'); converse('undo'); };
+document.addEventListener('click', ev => {
+  const row = ev.target.closest('.e'); if (row) { const e = entries.find(x => x.id === row.dataset.id); if (e) openEditor(e); return; }
+  const day = ev.target.closest('.day'); if (day && day.dataset.day) { openDay(day.dataset.day); return; }
+  if (ev.target.id === 'moreBtn') { listLimit += 50; render(); }
+});
+$('dayPrev').onclick = () => shiftDay(-1); $('dayNext').onclick = () => shiftDay(1);
+$('dayClose').onclick = () => closeSheet('daySheet');
+$('dayAdd').onclick = () => openEditor(null, dayOpen);
+$('eSave').onclick = saveEditor;
+$('eClose').onclick = () => closeSheet('edit');
+$('eDel').onclick = async () => { if (!editing) return; const e = Object.assign({}, editing); await removeList([editing]); undoStack.push({label: 'Brought it back.', undo: () => restoreList([e])}); closeSheet('edit'); toast(`Deleted ${money(e.amount, e.currency)}`); };
+$('scrim').onclick = closeAll;
+$('gear').onclick = () => openSheet('setup');
+$('sClose').onclick = () => closeSheet('setup');
+// settings
+$('talk').checked = cfg.talk; $('addr').value = cfg.addr; $('voiceSel').value = cfg.voice; $('hearSel').value = cfg.hear; $('rate').value = cfg.rate;
+const saveCfg = () => save('tl.cfg', cfg);
+$('talk').onchange = () => { cfg.talk = $('talk').checked; saveCfg(); };
+$('addr').onchange = () => { cfg.addr = $('addr').value.trim(); saveCfg(); };
+$('voiceSel').onchange = () => { cfg.voice = $('voiceSel').value; saveCfg(); reply(`Voice changed${S()}. How do I sound?`, true); };
+$('hearSel').onchange = () => { cfg.hear = $('hearSel').value; saveCfg(); };
+$('rate').onchange = () => { const r = parseFloat($('rate').value); if (r > 0) { cfg.rate = r; saveCfg(); render(); } };
+$('addRule').onclick = () => { const k = $('rKw').value.trim().toLowerCase(), c = $('rCat').value.trim(); if (!k || !c) return; rules[k] = c; $('rKw').value = $('rCat').value = ''; persistSmall(); render(); };
+$('rules').addEventListener('click', ev => { const k = ev.target.dataset.rule; if (k) { delete rules[k]; persistSmall(); render(); } });
+function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
+$('exportCsv').onclick = () => {
+  const rows = [['Date', 'Time', 'Type', 'Currency', 'Amount', 'Category', 'Item', 'Note']].concat(newestFirst(entries).reverse().map(e => [e.date, e.time, e.type === 'income' ? 'Earned' : 'Spent', e.currency, e.amount, e.category, e.item, e.note || '']));
+  download(`taka-log-${ymd(new Date())}.csv`, rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n'), 'text/csv');
+  $('cfgMsg').textContent = `Exported ${entries.length} entries.`;
+};
+$('backup').onclick = () => { download(`taka-log-backup-${ymd(new Date())}.json`, JSON.stringify({app: 'taka-log', version: 1, entries: entries.map(clean), rules, fixes}), 'application/json'); $('cfgMsg').textContent = 'Backup saved to your downloads.'; };
+$('restoreBtn').onclick = () => $('restoreFile').click();
+$('restoreFile').onchange = async () => {
+  const f = $('restoreFile').files[0]; if (!f) return;
+  try {
+    const data = JSON.parse(await f.text());
+    if (!Array.isArray(data.entries)) throw 0;
+    const have = new Set(entries.map(e => e.id)); const add = data.entries.filter(e => e && e.id && e.date && Number(e.amount) > 0 && !have.has(e.id)).map(clean);
+    entries.push(...add); await putAll(add);
+    Object.assign(rules, data.rules || {}); Object.assign(fixes, data.fixes || {}); persistSmall();
+    render(); $('cfgMsg').textContent = `Restored ${add.length} entries.`;
+  } catch (e) { $('cfgMsg').textContent = "That file isn't a Taka Log backup."; }
+  $('restoreFile').value = '';
+};
+if (window.speechSynthesis) speechSynthesis.getVoices();
 
-// Opened as an installed app (by Bixby, the side button or the icon)? Start listening straight away.
-const standalone = matchMedia('(display-mode: standalone)').matches || new URLSearchParams(location.search).has('listen');
-function autoListen() { if (cfg.autoListen && standalone && !document.hidden && Date.now() - lastListen > 3000) listen(true); }
-setTimeout(autoListen, 400);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(autoListen, 300); else hfHide(); });
+// Long-press the app icon → "Log by voice" opens straight into listening; a normal open waits for your tap
+if (new URLSearchParams(location.search).has('listen')) setTimeout(() => listen(), 500);
 
-window.addEventListener('online', sync);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
-setInterval(sync, 60000);
-// Self-updating: check for a new version whenever the app comes to the front, and switch to it straight away
+// self-updating
 if ('serviceWorker' in navigator) {
   const hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js').then(reg => {
@@ -729,13 +796,14 @@ if ('serviceWorker' in navigator) {
   }).catch(() => {});
   let reloading = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (reloading || !hadController) return;
-    reloading = true;
-    const go = () => (!rec && !$('say').value && !pending) ? location.reload() : setTimeout(go, 3000);
+    if (reloading || !hadController) return; reloading = true;
+    const go = () => (!rec && !$('say').value && !pending && !document.querySelector('.sheet.open')) ? location.reload() : setTimeout(go, 3000);
     go();
   });
 }
-render(); sync();
+document.addEventListener('visibilitychange', () => { if (document.hidden) hfHide(); });
+
+loadAll().then(render);
 }
 </script>
 </body>
