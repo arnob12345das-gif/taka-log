@@ -6,7 +6,7 @@
   const P = root.ExpenseParser || (typeof require !== 'undefined' ? require('./parser.js') : null);
   const N = s => P.normalize(s);
   const WORDNUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
-  const STOP = new Set(['the', 'a', 'an', 'my', 'entry', 'entries', 'one', 'ones', 'expense', 'expenses', 'item', 'items', 'record', 'records', 'for', 'of', 'on', 'in', 'from', 'that', 'this', 'it', 'please', 'pls', 'hey', 'ok', 'okay', 'can', 'you', 'could', 'would', 'i', 'me', 'just', 'was', 'is', 'to', 'tk', 'taka', 'bdt', 'and', 'with', 'about', 'said', 'say', 'told', 'mentioned', 'previous', 'last', 'latest', 'recent', 'entered', 'logged', 'added', 'spent', 'paid', 'all', 'every', 'everything', 'both', 'two', 'three', 'four', 'five', 'these', 'those', 'thing', 'things', 'stuff', 'ones', 'today', 'yesterday', 'month', 'week', 'this', 'entire', 'whole', 'list', 'sheet', 'data', 'under', 'category']);
+  const STOP = new Set(['the', 'a', 'an', 'my', 'entry', 'entries', 'one', 'ones', 'expense', 'expenses', 'item', 'items', 'record', 'records', 'for', 'of', 'on', 'in', 'from', 'that', 'this', 'it', 'please', 'pls', 'hey', 'ok', 'okay', 'can', 'you', 'could', 'would', 'i', 'me', 'just', 'was', 'is', 'to', 'tk', 'taka', 'bdt', 'and', 'with', 'about', 'said', 'say', 'mentioned', 'item', 'items', 'name', 'information', 'info', 'details', 'detail', 'description', 'title', 'amount', 'price', 'cost', 'note', 'notes', 'date', 'previous', 'last', 'latest', 'recent', 'entered', 'logged', 'added', 'spent', 'paid', 'all', 'every', 'everything', 'both', 'two', 'three', 'four', 'five', 'these', 'those', 'thing', 'things', 'stuff', 'ones', 'today', 'yesterday', 'month', 'week', 'this', 'entire', 'whole', 'list', 'sheet', 'data', 'under', 'category']);
 
   const pad = n => String(n).padStart(2, '0');
   const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -95,7 +95,7 @@
       if (note && !/^(it|that|this)$/.test(note)) {
         const tf = timeFilter(before, ctx.now);
         const cat = categoryIn(before, ctx);
-        const words = contentWords(before.replace(/\b(the|for|to|on|under|category|entry|one|add|put|a)\b/g, ' ')).filter(w => !cat || (w !== N(cat) && w !== N(cat) + 's'));
+        const words = contentWords(before.replace(/\b(the|for|to|on|under|category|entry|one|add|put|a|set|change|update|edit|make|write)\b/g, ' ')).filter(w => !cat || (w !== N(cat) && w !== N(cat) + 's'));
         const amount = /\d/.test(before) ? firstNumber(before) : null;
         const target = (!words.length && amount == null && !cat) ? { scope: 'last' } : { scope: 'match', words, amount, category: cat, time: tf };
         return Object.assign({ type: 'edit', changes: { note: note.charAt(0).toUpperCase() + note.slice(1) } }, target);
@@ -104,7 +104,8 @@
     if (/^(help|what can you do|what can i say|commands|how do i use (this|you))\b/.test(t)) return { type: 'help' };
     if (/^(undo|undo (that|it|last|the last one|last entry|my last entry)|oops|revert( that)?|go back)$/.test(t)) return { type: 'undo' };
 
-    const isQuestion = /^(how much|how many|what|what's|whats|which|show|tell|give|total|sum|did i|have i|list|read)\b/.test(t) || /\?\s*$/.test(String(raw)) || /\bhow much\b/.test(t);
+    const commandy = /\b(update|change|edit|correct|fix|modify|rename|delete|remove|move|put|set|make)\b/.test(t) && !/\bhow much\b/.test(t);
+    const isQuestion = !commandy && (/^(how much|how many|what|what's|whats|which|show|tell|give|total|sum|did i|have i|list|read)\b/.test(t) || /\?\s*$/.test(String(raw)) || /\bhow much\b/.test(t));
     const delVerb = /\b(delete|remove|clear|erase|wipe|scratch|get rid of|drop|reset)\b/.test(t) || /^cancel (the|that|my|last)\b/.test(t);
     const ruleVerb = /\b(always|from now on|in future|in the future|every time)\b/.test(t);
     const editVerb = /\b(change|make|update|edit|correct|fix|set|move|put|rename|switch|should be|should have been|should go|should have gone|goes|belongs|was actually|is actually|actually|meant)\b/.test(t);
@@ -156,7 +157,11 @@
       let tt = t;
       // "make the steering one 145000" / "set lunch 300" — amount at the end, no "to"
       if (!toPart && /\b(make|set|change|update)\b/.test(t)) { const mm = t.match(/^(.*?)\s+(\d[\d.]*\s*(?:k|lakh|lac|thousand)?(?:\s*(?:tk|taka))?)$/); if (mm) { toPart = mm[2]; tt = mm[1] + ' to ' + mm[2]; } }
-      if (/\brename\b/.test(t)) { const r = t.match(/\bto\s+(.+)$/); if (r) changes.item = r[1].replace(/\b[a-z]/, c => c.toUpperCase()); }
+      const field = (t.split(/\b(?:to|be|as)\s/)[0].match(/\b(item|name|description|title|note|notes|amount|price|cost|category)\b/) || [])[1];
+      const toVal = (t.match(/\b(?:to|be|as)\s+(.+)$/) || [])[1];
+      if (/\brename\b/.test(t) || (toVal && /^(item|name|description|title)$/.test(field || ''))) { if (toVal) changes.item = toVal.replace(/\b[a-z]/, c => c.toUpperCase()); }
+      else if (toVal && /^notes?$/.test(field || '')) changes.note = toVal.replace(/\b[a-z]/, c => c.toUpperCase());
+      else if (toVal && /^(amount|price|cost)$/.test(field || '')) { const a2 = P.parse(toVal + ' tk'); if (a2.ok) changes.amount = a2.amount; }
       if (/\byesterday\b/.test(toPart || t)) changes.dayOffset = -1; else if (/\btoday\b/.test(toPart)) changes.dayOffset = 0;
       if (!changes.item) {
         const amt = /\d|\b(hundred|thousand|lakh|k)\b/.test(toPart) ? P.parse(toPart + ' tk') : null;

@@ -163,7 +163,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 </div>
 
 <div class="sheet" id="setup" role="dialog" aria-label="Settings">
-  <div class="grab"></div><h3>Settings <span class="ver">· version 13</span></h3>
+  <div class="grab"></div><h3>Settings <span class="ver">· version 14</span></h3>
   <label class="chk"><input type="checkbox" id="talk"> Speak replies out loud</label>
   <label class="chk"><input type="checkbox" id="autoL"> Start listening when the app opens (Bixby / side button)</label>
   <div class="row"><div><label for="addr">It calls you</label><input id="addr" placeholder="sir"></div><div><label for="voiceSel">Its voice</label><select id="voiceSel"><option value="en-GB">British</option><option value="en-IN">Indian</option><option value="en-US">American</option></select></div></div>
@@ -342,6 +342,14 @@ function findTarget(it) {
   return C.findMatches(base, it.words || [], it.amount, it.category)[0];
 }
 
+function handleEditOn(e, it) {
+  const old = applyEdit(e, it.changes);
+  persist(); render(); sync();
+  undoStack.push({label: `Changed it back to ${desc(old)}.`, undo: () => { Object.assign(e, old, {dirty: true}); persist(); render(); sync(); }});
+  const when = it.changes.dayOffset === -1 ? ', dated yesterday' : '';
+  if (it.changes.note && Object.keys(it.changes).length === 1) return out(`Note added${S()}. ${cap(desc(e))}, ${e.category}: ${e.note}.`);
+  return out(pick([`Done${S()}. It's now ${desc(e)}, under ${e.category}${when}.`, `Corrected${S()}. ${cap(desc(e))}, under ${e.category}${when}.`]));
+}
 async function handle(text) {
   const it = C.interpret(text, {pending: !!pending, awaiting: !!awaiting, rules, categories: allCats()});
   if (it.type !== 'confirm' && it.type !== 'cancel') pending = null;
@@ -350,8 +358,9 @@ async function handle(text) {
     case 'confirm': { const p = pending; pending = null; return p ? p() : out(`There's nothing awaiting confirmation${S()}.`); }
     case 'cancel': awaiting = null; return out(`Very well${S()}. Nothing has been changed.`);
     case 'ask': {
-      const e = findTarget(it);
-      if (!e) return out(`I'm afraid I can't find that entry${S()}.`, false);
+      let e = findTarget(it);
+      if (!e && entries.length) e = newestFirst(entries)[0];   // vague reference: assume the latest one, and say which
+      if (!e) return out(`There are no entries yet${S()}.`, false);
       awaiting = {field: it.field, id: e.id};
       const q = {
         item: `Of course${S()}. It currently says ${e.item}. What should it be?`,
@@ -422,6 +431,16 @@ async function handle(text) {
       return out(`That would remove ${what}${scope ? ' ' + scope : ''}. Shall I proceed${S()}?`, true, true);
     }
     case 'edit': {
+      let e = findTarget(it);
+      if (!e && it.scope === 'match' && entries.length) {
+        const last = newestFirst(entries)[0];
+        pending = () => { const r = handleEditOn(last, it); return r; };
+        return out(`I can't find that one${S()}. Did you mean the last entry, ${desc(last)}, under ${last.category}?`, true, true);
+      }
+      if (!e) return out(`There are no entries yet${S()}.`, false);
+      return handleEditOn(e, it);
+    }
+    case 'edit-unused': {
       const e = findTarget(it);
       if (!e) return out(`I'm afraid I can't find that entry${S()}.`, false);
       const old = applyEdit(e, it.changes);
