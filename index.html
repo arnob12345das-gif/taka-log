@@ -163,7 +163,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 </div>
 
 <div class="sheet" id="setup" role="dialog" aria-label="Settings">
-  <div class="grab"></div><h3>Settings <span class="ver">· version 15</span></h3>
+  <div class="grab"></div><h3>Settings <span class="ver">· version 16</span></h3>
   <label class="chk"><input type="checkbox" id="talk"> Speak replies out loud</label>
   <label class="chk"><input type="checkbox" id="autoL"> Start listening when the app opens (Bixby / side button)</label>
   <div class="row"><div><label for="addr">It calls you</label><input id="addr" placeholder="sir"></div><div><label for="voiceSel">Its voice</label><select id="voiceSel"><option value="en-GB">British</option><option value="en-IN">Indian</option><option value="en-US">American</option></select></div></div>
@@ -699,8 +699,10 @@ function listen(handsFree, isRetry) {
   try { rec.start(); } catch (e) { rec = null; hfShow('Tap the mic to start', ''); }
 }
 if (SR) $('mic').hidden = false;
-$('mic').onclick = () => listen(false);
-$('hfRing').onclick = () => listen(true);
+const hush = () => { try { speechSynthesis.cancel(); } catch (e) {} };   // tapping the mic cuts the reply short
+$('mic').onclick = () => { hush(); listen(false); };
+$('hfRing').onclick = () => { hush(); clearTimeout(hfTimer); listen(true); };
+$('say').addEventListener('focus', hush);
 $('hfClose').onclick = hfHide;
 
 // Opened as an installed app (by Bixby, the side button or the icon)? Start listening straight away.

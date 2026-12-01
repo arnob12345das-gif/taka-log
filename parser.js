@@ -12,7 +12,7 @@
     Rent: ['rent', 'house rent', 'flat rent', 'office rent'],
     Shopping: ['shopping', 'clothes', 'shirt', 'tshirt', 't-shirt', 'pants', 'shoes', 'sneakers', 'daraz', 'gift', 'watch', 'gadget', 'phone', 'mobile phone', 'laptop', 'perfume', 'panjabi'],
     Health: ['medicine', 'medicines', 'pharmacy', 'doctor', 'hospital', 'clinic', 'medical', 'lab test', 'checkup', 'dentist'],
-    Subscriptions: ['subscription', 'netflix', 'spotify', 'youtube premium', 'chatgpt', 'claude', 'icloud', 'google one', 'hoichoi', 'chorki', 'canva'],
+    Subscriptions: ['vpn', 'nordvpn', 'nord vpn', 'expressvpn', 'express vpn', 'surfshark', 'adobe', 'office 365', 'microsoft 365', 'amazon prime', 'prime video', 'apple music', 'youtube', 'disney', 'zee5', 'bongo', 'toffee', 'subscription', 'netflix', 'spotify', 'youtube premium', 'chatgpt', 'claude', 'icloud', 'google one', 'hoichoi', 'chorki', 'canva'],
     Office: ['office', 'team', 'client', 'software', 'stationery', 'printing', 'courier', 'domain', 'hosting', 'ads', 'facebook ads', 'equipment'],
     Personal: ['haircut', 'salon', 'barber', 'gym', 'laundry', 'grooming'],
     Travel: ['flight', 'air ticket', 'hotel', 'travel', 'trip', 'visa', 'resort', 'tour'],
@@ -25,8 +25,23 @@
   const TENS = { twenty: 20, thirty: 30, forty: 40, fourty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
   const BIG = { k: 1000, thousand: 1000, thousands: 1000, lakh: 100000, lakhs: 100000, lac: 100000, lacs: 100000, crore: 10000000, crores: 10000000 };
   const CURRENCY = new Set(['tk', 'tk.', 'taka', 'takas', 'bdt', 'tak', 'takah']);
-  const FILLER = new Set(['it\'s', 'its', 'it', 'is', 'was', 'were', 'add', 'new', 'entry', 'entries', 'expense', 'hey', 'hi', 'hello', 'ok', 'okay', 'so', 'please', 'pls', 'um', 'uh', 'umm', 'well', 'yo', 'bro', 'also', 'again', 'actually', 'basically', 'i', 'im', "i'm", 'ive', "i've", 'have', 'has', 'had', 'just', 'spent', 'spend', 'spending', 'paid', 'pay', 'paying', 'bought', 'buy', 'gave', 'cost', 'costs', 'expense', 'expenses', 'log', 'add', 'today', 'yesterday', 'and', 'only', 'total', 'of', 'worth', 'around', 'about', 'like']);
+  const FILLER = new Set(['amount', 'another', 'also', 'more', 'had', 'it\'s', 'its', 'it', 'is', 'was', 'were', 'add', 'new', 'entry', 'entries', 'expense', 'hey', 'hi', 'hello', 'ok', 'okay', 'so', 'please', 'pls', 'um', 'uh', 'umm', 'well', 'yo', 'bro', 'also', 'again', 'actually', 'basically', 'i', 'im', "i'm", 'ive', "i've", 'have', 'has', 'had', 'just', 'spent', 'spend', 'spending', 'paid', 'pay', 'paying', 'bought', 'buy', 'gave', 'cost', 'costs', 'expense', 'expenses', 'log', 'add', 'today', 'yesterday', 'and', 'only', 'total', 'of', 'worth', 'around', 'about', 'like']);
   const LEAD = new Set(['on', 'for', 'at', 'to', 'in', 'the', 'a', 'an', 'my', 'from', 'into', 'as']);
+
+  // Join letters spelled out one by one ("n o r d space v p n" -> "nord vpn"); "space" marks a gap between words
+  function joinSpelled(str) {
+    const t = str.split(' '), out = [];
+    for (let i = 0; i < t.length;) {
+      if (/^[a-z]$/.test(t[i])) {
+        let j = i, word = '';
+        while (j < t.length && /^[a-z]$/.test(t[j])) word += t[j++];
+        if (word.length >= 2) { out.push(word); i = j; if (t[i] === 'space') i++; continue; }
+      }
+      if (t[i] === 'space' && /^[a-z]$/.test(t[i + 1] || '') && /^[a-z]$/.test(t[i + 2] || '')) { i++; continue; }
+      out.push(t[i]); i++;
+    }
+    return out.join(' ');
+  }
 
   function normalize(s) {
     return String(s || '')
@@ -42,7 +57,8 @@
       .replace(/\bt k\b/g, 'tk')
       .replace(/\.(?!\d)/g, ' ')
       .replace(/\s+/g, ' ')
-      .trim();
+      .trim()
+      .replace(/^.*$/, m => joinSpelled(m));
   }
 
   // Find runs of number tokens; returns [{value, start, end}] (token indexes, end exclusive)
@@ -141,6 +157,8 @@
     } else {
       category = categorize(item || s, opts.rules, known);
     }
+    const ACR = /\b(vpn|tv|ac|cng|atm|gps|usb|ssd|ram|pc|it|isp|wifi|ups)\b/g;
+    item = item.replace(ACR, m => m === 'wifi' ? 'WiFi' : m.toUpperCase());
     return { ok: true, amount: pick.value, category, item: item ? item.charAt(0).toUpperCase() + item.slice(1) : category, dayOffset };
   }
 
