@@ -156,6 +156,11 @@
         if (cat && !(amt && amt.ok && !/\b(under|category|as|into|move|put|switch)\b/.test(t))) changes.category = cat;
         else if (cat && /\b(move|put|switch|under|category|as|into)\b/.test(t)) changes.category = cat;
       }
+      // what they actually said the thing is ("…to tolls", "…under expressway tolls") — used to fix a misheard item name
+      if (changes.category && toPart) {
+        const hint = toPart.replace(/\b(the|a|an|category|categories|under|in|into|as|to|section|instead|please|it|that|one)\b/g, ' ').replace(/\s+/g, ' ').trim();
+        if (hint && !/\d/.test(hint)) changes.itemHint = hint.replace(/\b[a-z]/g, c => c.toUpperCase());
+      }
       if (Object.keys(changes).length) {
         const before = tt.split(/\b(?:to|be|was|as|into|under|should|goes|belongs)\b/)[0];
         const words = contentWords(before.replace(/\b(change|make|update|edit|correct|fix|set|move|put|rename|switch|should|have|been|actually|is|go|gone|meant)\b/g, ' '));
