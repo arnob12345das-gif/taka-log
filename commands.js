@@ -127,7 +127,7 @@
       let toPart = (t.match(/\b(?:to|be|was|is|as|into|under)\s+(.+)$/) || [])[1] || '';
       let tt = t;
       // "make the steering one 145000" / "set lunch 300" — amount at the end, no "to"
-      if (!toPart && /\b(make|set|change|update|correct|fix)\b/.test(t)) { const mm = t.match(/^(.*?)\s+(\d[\d.]*\s*(?:k|lakh|lac|thousand)?(?:\s*(?:tk|taka))?)$/); if (mm) { toPart = mm[2]; tt = mm[1] + ' to ' + mm[2]; } }
+      if (!toPart && /\b(make|set|change|update)\b/.test(t)) { const mm = t.match(/^(.*?)\s+(\d[\d.]*\s*(?:k|lakh|lac|thousand)?(?:\s*(?:tk|taka))?)$/); if (mm) { toPart = mm[2]; tt = mm[1] + ' to ' + mm[2]; } }
       if (/\brename\b/.test(t)) { const r = t.match(/\bto\s+(.+)$/); if (r) changes.item = r[1].replace(/\b[a-z]/, c => c.toUpperCase()); }
       if (/\byesterday\b/.test(toPart || t)) changes.dayOffset = -1; else if (/\btoday\b/.test(toPart)) changes.dayOffset = 0;
       if (!changes.item) {
@@ -146,6 +146,9 @@
         return Object.assign({ type: 'edit', changes }, target);
       }
     }
+
+    // ---- never log a correction as a new expense: "update the entry…", "change the category…"
+    if ((editVerb || /\b(update|change|edit|correct|fix)\b/.test(t)) && /\b(entry|entries|category|categories|it|that|last|previous|amount|item|record)\b/.test(t)) return { type: 'unknown' };
 
     // ---- new expense
     const r = P.parse(raw, { rules: ctx.rules, categories: ctx.categories });
