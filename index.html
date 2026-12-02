@@ -12,7 +12,7 @@
 /* VOICE: calm, capable money assistant. IDEA: a private ledger that listens.
    PICTURE: spent vs earned, two lines over the month. COLOUR: near-black green glass; mint for money in, amber-to-red for money out.
    TYPE: system sans (works offline), tabular figures. LAYOUT: one column, input docked at the thumb. */
-:root{color-scheme:dark;--bg:#070d0b;--glass:rgba(255,255,255,.045);--glass2:rgba(255,255,255,.08);--line:rgba(255,255,255,.08);--ink:#eaf5f0;--mut:#8ea79e;--acc:#34e7a6;--acc2:#0fb57d;--in:#34e7a6;--out:#ffc94a;--bad:#ff5e6c;--r:20px;--ease:cubic-bezier(.2,.8,.2,1)}
+:root{color-scheme:dark;--bg:#070d0b;--glass:rgba(255,255,255,.045);--glass2:rgba(255,255,255,.08);--line:rgba(255,255,255,.08);--ink:#eaf5f0;--mut:#8ea79e;--acc:#34e7a6;--acc2:#0fb57d;--in:#34e7a6;--out:#ffc94a;--bad:#ff5e6c;--sav:#7cc4ff;--r:20px;--ease:cubic-bezier(.2,.8,.2,1)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
 body{font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100dvh;overflow-x:clip;
@@ -22,7 +22,7 @@ input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--glass
 input:focus,select:focus{outline:none;border-color:rgba(52,231,166,.6);background:var(--glass2)}
 select option{background:#0c1713}
 button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.wrap{max-width:560px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 16px calc(110px + env(safe-area-inset-bottom))}
+.wrap{max-width:560px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 16px calc(170px + env(safe-area-inset-bottom))}
 .top{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:650;letter-spacing:-.01em;font-size:17px}
 .brand img{width:30px;height:30px;border-radius:9px}
@@ -114,10 +114,37 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .e .m{font-size:12.5px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .e .a{font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
 .e .a.in{color:var(--in)}
+.e .ic.sv{background:rgba(124,196,255,.14);color:var(--sav)}
+.e .a.sv{color:var(--sav)}
+.seg button.on.sv{background:rgba(124,196,255,.16);color:var(--sav)}
+/* bottom tabs */
+.tabs{display:flex;gap:6px;max-width:560px;margin:8px auto 0}
+.tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0 4px;border-radius:14px;font-size:12px;font-weight:600;color:var(--mut);transition:color .2s,background .2s}
+.tabs button.on{color:var(--ink);background:var(--glass2)}
+.tabs button.on svg{color:var(--acc)}
+.tabs button[data-tab=save].on svg{color:var(--sav)}
+/* savings view */
+.view[hidden]{display:none}
+.hero{margin-top:14px;background:radial-gradient(120% 140% at 100% 0%,rgba(124,196,255,.16),transparent 60%),var(--glass);border:1px solid var(--line);border-radius:var(--r);padding:18px 16px 16px;color:var(--sav)}
+.hero h3{margin:0;font-size:12.5px;font-weight:600;color:var(--mut);display:flex;gap:6px;align-items:center}
+.hero h3 i{width:8px;height:8px;border-radius:50%;background:var(--sav)}
+.hero .big{font-size:clamp(30px,9vw,42px)}
+.hero .big.n2{font-size:clamp(26px,7.6vw,36px)}.hero .big.n3{font-size:clamp(22px,6.4vw,30px)}
+.hero .sub{margin-top:4px}
+.acts{display:flex;gap:10px;margin:12px 0 0}.acts .btn{flex:1}
+.svb{background:rgba(124,196,255,.16);color:var(--sav)}
+.bars{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-items:end;height:130px}
+.bars div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;font-size:11px;color:var(--mut);font-variant-numeric:tabular-nums}
+.bars i{display:block;width:100%;max-width:34px;border-radius:7px 7px 3px 3px;background:var(--sav);opacity:.85;min-height:3px;animation:rise .7s var(--ease) both;transform-origin:bottom}
+.bars i.neg{background:var(--bad);opacity:.7}
+.bars b{font-weight:600;color:var(--ink);font-size:11px;white-space:nowrap}
+@keyframes rise{from{transform:scaleY(0)}}
+#savStats b{white-space:normal;font-size:14px;line-height:1.3;display:block}
+.chk.small{font-size:14px!important;color:var(--mut)!important;margin-top:12px}
 .empty{color:var(--mut);text-align:center;padding:12px 0;font-size:15px}
 .more{display:block;width:100%;margin-top:8px;padding:10px;border-radius:12px;background:var(--glass2);font-size:14px;color:var(--mut)}
 /* dock */
-.dock{position:fixed;left:0;right:0;bottom:0;padding:8px 12px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(to top,rgba(7,13,11,.97) 60%,rgba(7,13,11,0));z-index:4}
+.dock{position:fixed;left:0;right:0;bottom:0;padding:8px 12px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(to top,#070d0b 86%,rgba(7,13,11,0));z-index:4}
 .dock form{max-width:560px;margin:0 auto}
 .prev{min-height:18px;font-size:13px;color:var(--mut);padding:0 10px 5px}
 .prev b{color:var(--acc);font-weight:600}
@@ -155,7 +182,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .dnav{display:flex;gap:6px}
 .dnav button{width:38px;height:38px;border-radius:50%;background:var(--glass2);font-size:18px}
 /* toast */
-#toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#e9f7f1;color:#06140f;padding:10px 8px 10px 16px;border-radius:99px;display:flex;gap:10px;align-items:center;z-index:12;max-width:92vw;font-size:14.5px;transition:opacity .25s,transform .35s var(--ease);box-shadow:0 10px 30px rgba(0,0,0,.4)}
+#toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#e9f7f1;color:#06140f;padding:10px 8px 10px 16px;border-radius:99px;display:flex;gap:10px;align-items:center;z-index:12;max-width:92vw;font-size:14.5px;transition:opacity .25s,transform .35s var(--ease);box-shadow:0 10px 30px rgba(0,0,0,.4)}
 #toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 #toast span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #toast button{min-height:32px;padding:0 12px;border-radius:99px;background:#06140f;color:#e9f7f1;font-weight:600}
@@ -178,6 +205,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
     <button class="icon" id="gear" aria-label="Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
 
+  <div class="view" id="vDash">
   <div class="mon"><button id="prevM" aria-label="Previous month">‹</button><span id="monLbl"></span><button id="nextM" aria-label="Next month">›</button></div>
 
   <div class="stats">
@@ -213,6 +241,22 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
     <h2><span>Recent</span></h2>
     <div id="list"></div>
   </section>
+  </div>
+
+  <div class="view" id="vSave" hidden>
+    <div class="hero"><h3><i></i>Total savings</h3><div class="big" id="savBig">৳0</div><div class="sub" id="savSub"></div></div>
+    <div class="acts"><button class="btn svb" id="savAdd">+ Add to savings</button><button class="btn sec" id="savTake">Take out</button></div>
+    <div class="stats3" id="savStats" style="margin-top:12px"></div>
+    <div id="stageSlot"></div>
+    <section class="card">
+      <h2><span>Saved each month</span><span style="font-weight:500" id="savBarsNote"></span></h2>
+      <div class="bars" id="savBars"></div>
+    </section>
+    <section class="card">
+      <h2><span>Savings history</span><span style="font-weight:500">Tap to edit</span></h2>
+      <div id="savList"></div>
+    </section>
+  </div>
 </div>
 
 <div class="dock">
@@ -223,6 +267,10 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
       <button class="send" aria-label="Send"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
     </div>
   </form>
+  <nav class="tabs" id="tabs" aria-label="Sections">
+    <button type="button" data-tab="dash" class="on"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V10M10 19V5M16 19v-7M22 19H2"/></svg>Dashboard</button>
+    <button type="button" data-tab="save"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="12" cy="12.5" r="3.2"/><path d="M12 9.3v-1M7 20v1.5M17 20v1.5"/></svg>Savings</button>
+  </nav>
 </div>
 
 <div class="scrim" id="scrim"></div>
@@ -251,18 +299,19 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 <div class="sheet front" id="edit" role="dialog" aria-label="Entry">
   <div class="grab"></div>
   <h3 id="eTitle">Edit entry</h3>
-  <div class="seg" id="eType" style="margin-top:10px"><button type="button" data-v="expense" class="out">Spent</button><button type="button" data-v="income" class="in">Earned</button></div>
+  <div class="seg" id="eType" style="margin-top:10px"><button type="button" data-v="expense" class="out">Spent</button><button type="button" data-v="income" class="in">Earned</button><button type="button" data-v="save" class="sv">Saved</button><button type="button" data-v="withdraw" class="sv">Took out</button></div>
   <label for="eCur">Currency</label><select id="eCur"></select>
   <div class="row"><div><label for="eAmt">Amount</label><input id="eAmt" type="number" inputmode="decimal" step="any"></div><div><label for="eDate">Date</label><input id="eDate" type="date"></div></div>
   <label for="eItem">What for</label><input id="eItem" placeholder="e.g. Expressway toll">
-  <label for="eCat">Category</label><input id="eCat" list="catList">
+  <div id="eCatWrap"><label for="eCat">Category</label><input id="eCat" list="catList"></div>
+  <label class="chk small" id="eOpenWrap" hidden><input type="checkbox" id="eOpen"> Saved before I started using the app (doesn't come out of this month)</label>
   <label for="eNote">Note</label><input id="eNote" placeholder="Optional details">
   <div class="row" style="margin-top:18px"><button class="btn pri" id="eSave">Save</button><button class="btn dng" id="eDel">Delete</button><button class="btn sec" id="eClose">Close</button></div>
 </div>
 
 <!-- settings -->
 <div class="sheet" id="setup" role="dialog" aria-label="Settings">
-  <div class="grab"></div><h3>Settings <span class="ver">version 24</span></h3>
+  <div class="grab"></div><h3>Settings <span class="ver">version 25</span></h3>
   <label class="chk"><input type="checkbox" id="talk"> Speak replies out loud</label>
   <div class="row"><div><label for="addr">It calls you</label><input id="addr" placeholder="e.g. sir, or your name"></div><div><label for="voiceSel">Its voice</label><select id="voiceSel"><option value="en-GB">British</option><option value="en-IN">Indian</option><option value="en-US">American</option></select></div></div>
   <label for="hearSel">Your accent (helps it hear you)</label>
@@ -340,7 +389,7 @@ function tx(mode, fn) {
     try { const t = db.transaction('entries', mode); fn(t.objectStore('entries')); t.oncomplete = () => res(); t.onerror = () => res(); } catch (e) { res(); }
   });
 }
-const clean = e => ({id: e.id, type: e.type || 'expense', currency: e.currency || cfg.main || 'BDT', amount: Number(e.amount), category: e.category || 'Other', item: e.item || '', note: e.note || '', date: e.date, time: e.time || '', said: e.said || ''});
+const clean = e => ({id: e.id, type: e.type || 'expense', currency: e.currency || cfg.main || 'BDT', amount: Number(e.amount), category: e.category || 'Other', item: e.item || '', note: e.note || '', date: e.date, time: e.time || '', said: e.said || '', opening: !!e.opening});
 const putAll = list => tx('readwrite', s => list.forEach(e => s.put(clean(e))));
 const delAll = list => tx('readwrite', s => list.forEach(e => s.delete(e.id)));
 async function loadAll() {
@@ -375,17 +424,24 @@ function conv(n, from, to) {
   return Number(n) / R[from] * R[to];
 }
 const eq = e => { const v = conv(e.amount, e.currency || cfg.main, cfg.main); return v == null ? 0 : v; };   // value in the main currency
+// kinds: income, expense, save (money moved into savings), withdraw (taken back out), opening (savings that existed before)
+const kindOf = e => e.type === 'income' ? 'income' : e.type === 'save' ? (e.opening ? 'opening' : 'save') : e.type === 'withdraw' ? 'withdraw' : 'expense';
+const isSav = e => e.type === 'save' || e.type === 'withdraw';
+const flow = list => list.filter(e => !isSav(e));
 function totals(list) {
-  const t = {by: {}, eqIn: 0, eqOut: 0, missing: new Set()};
+  const t = {by: {}, eqIn: 0, eqOut: 0, eqSave: 0, eqWd: 0, eqOpen: 0, missing: new Set()};
+  const F = {income: 'eqIn', expense: 'eqOut', save: 'eqSave', withdraw: 'eqWd', opening: 'eqOpen'};
   for (const e of list) {
-    const c = e.currency || cfg.main, k = e.type === 'income' ? 'income' : 'expense';
-    (t.by[c] || (t.by[c] = {income: 0, expense: 0}))[k] += Number(e.amount);
-    const v = conv(e.amount, c, cfg.main); if (v == null) t.missing.add(c); else if (k === 'income') t.eqIn += v; else t.eqOut += v;
+    const c = e.currency || cfg.main, k = kindOf(e);
+    (t.by[c] || (t.by[c] = {income: 0, expense: 0, save: 0, withdraw: 0, opening: 0}))[k] += Number(e.amount);
+    const v = conv(e.amount, c, cfg.main); if (v == null) t.missing.add(c); else t[F[k]] += v;
   }
+  for (const c in t.by) { const b = t.by[c]; b.balance = b.save + b.opening - b.withdraw; b.saveNet = b.save - b.withdraw; }
+  t.eqBalance = t.eqSave + t.eqOpen - t.eqWd;
   return t;
 }
 // currencies with an amount for this kind, main currency first, then biggest
-function curs(t, kind) { return Object.keys(t.by).filter(c => t.by[c][kind]).sort((a, b) => (b === cfg.main) - (a === cfg.main) || (conv(t.by[b][kind], b, cfg.main) || 0) - (conv(t.by[a][kind], a, cfg.main) || 0)); }
+function curs(t, kind) { return Object.keys(t.by).filter(c => Math.abs(t.by[c][kind]) > 1e-9).sort((a, b) => (b === cfg.main) - (a === cfg.main) || (conv(t.by[b][kind], b, cfg.main) || 0) - (conv(t.by[a][kind], a, cfg.main) || 0)); }
 const joinMoney = (t, kind) => curs(t, kind).map(c => money(t.by[c][kind], c)).join(' + ');
 function bothLines(t, kind) {
   const cs = curs(t, kind);
@@ -396,9 +452,11 @@ function bothLines(t, kind) {
 function mix(a, b, k) { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join(''); }
 // yellow when spending is well below earnings, turning red as it catches up
 function outColor(t) {
+  const avail = t.eqIn - t.eqSave + t.eqWd;   // money saved away isn't there to spend
   if (!t.eqOut) return '#ffc94a';
   if (!t.eqIn) return '#ffc94a';
-  const r = t.eqOut / t.eqIn;
+  if (avail <= 0) return '#ff5e6c';
+  const r = t.eqOut / avail;
   if (r <= 0.5) return '#ffc94a';
   if (r <= 0.8) return mix('#ffc94a', '#ff8a3d', (r - 0.5) / 0.3);
   if (r <= 1) return mix('#ff8a3d', '#ff5e6c', (r - 0.8) / 0.2);
@@ -412,10 +470,18 @@ const monthKey = () => view.y + '-' + pad(view.m + 1);
 const newestFirst = list => list.slice().sort((a, b) => (b.date + b.time + b.id).localeCompare(a.date + a.time + a.id));
 const byLogged = list => list.slice().sort((a, b) => b.id.length - a.id.length || b.id.localeCompare(a.id));
 function allCats() { return [...new Set(P.CATEGORIES.concat(P.INCOME_CATEGORIES, Object.values(rules), entries.map(e => e.category)))]; }
+const kindWord = e => e.type === 'income' ? 'earned' : e.type === 'save' ? (e.opening ? 'already in savings' : 'put into savings') : e.type === 'withdraw' ? 'taken out of savings' : 'spent';
 const desc = e => { const plain = !e.item || P.normalize(e.item) === P.normalize(e.category) || /^(other|other income|expense)$/i.test(e.item); return plain ? spoken(e.amount, e.currency) : `${spoken(e.amount, e.currency)} for ${e.item}`; };
 
 function rowHTML(e) {
   const fresh = e.id === lastAdded && Date.now() - parseInt(e.id.slice(0, 8), 36) < 2500;
+  if (isSav(e)) {
+    const inn = e.type === 'save', what = e.opening ? 'Savings you already had' : inn ? 'Into savings' : 'Out of savings';
+    const title = e.item && !/^savings?$/i.test(e.item) ? e.item : what;
+    return `<div class="e${fresh ? ' new' : ''}" data-id="${esc(e.id)}"><div class="ic sv">${inn ? '⤓' : '⤒'}</div>
+    <div><div class="t">${esc(title)}</div><div class="m">${[title === what ? '' : what, e.note ? esc(e.note) : '', e.time ? esc(e.time) : ''].filter(Boolean).join(' · ')}</div></div>
+    <div class="a sv">${inn ? '+' : '−'}${esc(money(e.amount, e.currency))}</div></div>`;
+  }
   const inc = e.type === 'income';
   return `<div class="e${fresh ? ' new' : ''}" data-id="${esc(e.id)}"><div class="ic ${inc ? 'in' : 'out'}">${inc ? '↓' : '↑'}</div>
     <div><div class="t">${esc(e.item || e.category)}</div><div class="m">${[P.normalize(e.item) === P.normalize(e.category) ? '' : esc(e.category), e.note ? esc(e.note) : '', e.time ? esc(e.time) : ''].filter(Boolean).join(' · ')}</div></div>
@@ -427,20 +493,18 @@ function render() {
   $('monLbl').textContent = MONTHS[view.m] + ' ' + view.y;
   const mine = entries.filter(e => e.date && e.date.startsWith(key));
   const t = totals(mine);
-  const bigLines = (el, kind) => {
-    const cs = curs(t, kind), lines = cs.length ? cs.slice(0, 4).map(c => money(t.by[c][kind], c)) : [money(0, cfg.main)];
-    el.innerHTML = lines.map(l => `<div>${esc(l)}</div>`).join('');
-    el.classList.toggle('n2', lines.length === 2); el.classList.toggle('n3', lines.length >= 3);
-    return cs.length > 4 ? `+ ${cs.length - 4} more` : '';
-  };
+  const bigLines = (el, kind) => fillBig(el, t, kind);
   const oc = outColor(t);
   $('outSub').textContent = bigLines($('outBig'), 'expense'); $('outCard').style.color = oc; $('outBig').style.color = oc;
   $('outCard').querySelector('h3 i').style.background = oc;
   $('inSub').textContent = bigLines($('inBig'), 'income'); $('inBig').style.color = 'var(--in)';
   $('legOut').style.background = oc;
-  const net = t.eqIn - t.eqOut;
+  const net = t.eqIn - t.eqSave + t.eqWd - t.eqOut;   // earnings, minus what went to savings, minus spending
   const foreign = Object.keys(t.by).some(c => c !== cfg.main);
-  $('net').innerHTML = mine.length ? `Left this month: <b style="color:${net >= 0 ? 'var(--in)' : 'var(--bad)'}">${net >= 0 ? '' : '−'}${esc(money(Math.abs(Math.round(net)), cfg.main))}</b>${foreign ? ` <span style="font-size:12px">(all converted to ${esc(CURS[cfg.main].name)})</span>` : ''}` : '';
+  const savMove = t.eqSave - t.eqWd;
+  const savBit = Math.round(savMove) ? `<br><span style="color:var(--sav)">${savMove > 0 ? esc(money(Math.round(savMove), cfg.main)) + ' put into savings' : esc(money(Math.round(-savMove), cfg.main)) + ' taken from savings'}</span>` : '';
+  $('net').innerHTML = mine.filter(e => !e.opening).length ? `Left this month: <b style="color:${net >= 0 ? 'var(--in)' : 'var(--bad)'}">${net >= 0 ? '' : '−'}${esc(money(Math.abs(Math.round(net)), cfg.main))}</b>${foreign ? ` <span style="font-size:12px">(all converted to ${esc(CURS[cfg.main].name)})</span>` : ''}${savBit}` : '';
+  renderSavings();
   drawChart(mine, oc);
   drawCal(mine);
   $('catKind').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === catKind));
@@ -460,6 +524,55 @@ function render() {
   if ($('daySheet').classList.contains('open')) renderDay();
   if ($('catSheet').classList.contains('open')) renderCat();
 }
+function fillBig(el, t, kind) {
+  const cs = curs(t, kind), lines = cs.length ? cs.slice(0, 4).map(c => (t.by[c][kind] < 0 ? '−' : '') + money(Math.abs(t.by[c][kind]), c)) : [money(0, cfg.main)];
+  el.innerHTML = lines.map(l => `<div>${esc(l)}</div>`).join('');
+  el.classList.toggle('n2', lines.length === 2); el.classList.toggle('n3', lines.length >= 3);
+  return cs.length > 4 ? `+ ${cs.length - 4} more` : '';
+}
+
+// ---------------- savings tab ----------------
+let savLimit = 30;
+function renderSavings() {
+  const all = entries.filter(isSav), t = totals(all), key = monthKey();
+  const more = fillBig($('savBig'), t, 'balance');
+  const multi = curs(t, 'balance').length > 1;
+  $('savSub').textContent = [more, multi && !t.missing.size ? `≈ ${money(Math.round(t.eqBalance), cfg.main)} in total` : '', !all.length ? 'Nothing saved yet' : ''].filter(Boolean).join(' · ');
+  const m = totals(all.filter(e => e.date.startsWith(key) && !e.opening)), f = totals(flow(entries.filter(e => e.date.startsWith(key))));
+  const left = f.eqIn - m.eqSave + m.eqWd - f.eqOut;
+  const mon = MONTHS[view.m].slice(0, 3);
+  $('savStats').innerHTML = `<div><span>Saved in ${mon}</span><b style="color:var(--sav)">${esc(joinMoney(m, 'save') || money(0, cfg.main))}</b></div><div><span>Taken out in ${mon}</span><b>${esc(joinMoney(m, 'withdraw') || money(0, cfg.main))}</b></div><div><span>Left to spend</span><b style="color:${left >= 0 ? 'var(--in)' : 'var(--bad)'}">${left < 0 ? '−' : ''}${esc(money(Math.abs(Math.round(left)), cfg.main))}</b></div>`;
+  // last six months, net amount saved (main currency)
+  const months = []; for (let i = 5; i >= 0; i--) { const d = new Date(view.y, view.m - i, 1); months.push({k: d.getFullYear() + '-' + pad(d.getMonth() + 1), l: MONTHS[d.getMonth()].slice(0, 3), v: 0}); }
+  for (const e of all) { if (e.opening) continue; const mo = months.find(x => e.date.startsWith(x.k)); if (mo) mo.v += (e.type === 'save' ? 1 : -1) * eq(e); }
+  const max = Math.max(1, ...months.map(x => Math.abs(x.v)));
+  const lab = v => { const a = Math.abs(v); return (v < 0 ? '−' : '') + (a >= 1e5 ? (a / 1e5).toFixed(1).replace(/\.0$/, '') + 'L' : a >= 1e3 ? Math.round(a / 1e3) + 'k' : Math.round(a)); };
+  $('savBars').innerHTML = months.map(x => `<div>${x.v ? `<b>${esc(lab(x.v))}</b>` : ''}<i class="${x.v < 0 ? 'neg' : ''}" style="height:${x.v ? Math.max(4, Math.abs(x.v) / max * 86) : 0}%"></i><span style="${x.k === key ? 'color:var(--ink);font-weight:600' : ''}">${x.l}</span></div>`).join('');
+  $('savBarsNote').textContent = `In ${CURS[cfg.main].name}`;
+  const rec = newestFirst(all);
+  let html = '', last = '';
+  for (const e of rec.slice(0, savLimit)) {
+    const mk = e.date.slice(0, 7);
+    if (mk !== last) { last = mk; html += `<div class="dh"><span>${MONTHS[+mk.slice(5) - 1]} ${mk.slice(0, 4)}</span></div>`; }
+    html += rowHTML(e);
+  }
+  if (!rec.length) html = `<div class="empty">Nothing in savings yet.<br>Say "put 5000 ${esc(CURS[cfg.main].many)} into savings", or tap Add to savings.</div>`;
+  if (rec.length > savLimit) html += `<button class="more" id="savMore">Show more (${rec.length - savLimit})</button>`;
+  $('savList').innerHTML = html;
+}
+let tab = 'dash';
+function setTab(name, push) {
+  if (name === tab) return;
+  tab = name;
+  $('vDash').hidden = name !== 'dash'; $('vSave').hidden = name !== 'save';
+  $('tabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
+  const stage = document.querySelector('.stage');
+  if (name === 'save') $('stageSlot').appendChild(stage); else $('net').after(stage);
+  if (push) { try { name === 'save' ? history.pushState({tab: 'save'}, '', '#savings') : history.back(); } catch (e) {} }
+  window.scrollTo({top: 0});
+  if (name === 'dash') paintChart();
+}
+
 const dayLabel = d => { const x = new Date(d + 'T00:00'), t = new Date(); const y = new Date(); y.setDate(t.getDate() - 1);
   if (d === ymd(t)) return 'Today'; if (d === ymd(y)) return 'Yesterday';
   return x.toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', month: 'short'}); };
@@ -471,12 +584,12 @@ function drawChart(mine, oc) {
   const today = new Date(); const curMonth = view.y === today.getFullYear() && view.m === today.getMonth();
   const upto = curMonth ? today.getDate() : days;
   const inc = Array(days + 1).fill(0), out = Array(days + 1).fill(0);
-  for (const e of mine) { const d = +e.date.slice(8, 10); (e.type === 'income' ? inc : out)[d] += eq(e); }
+  for (const e of flow(mine)) { const d = +e.date.slice(8, 10); (e.type === 'income' ? inc : out)[d] += eq(e); }
   for (let d = 1; d <= days; d++) { inc[d] += inc[d - 1]; out[d] += out[d - 1]; }
   chartData = {days, upto, inc, out, oc};
   paintChart();
-  const tt = totals(mine), foreign = Object.keys(tt.by).some(c => c !== cfg.main);
-  $('figNote').textContent = !mine.length ? '' : tt.missing.size ? `Running totals in ${CURS[cfg.main].name} · ${[...tt.missing].join(', ')} not counted until the app is online once` : `Running totals in ${CURS[cfg.main].name}${foreign ? ' · other currencies converted at today\'s rates' : ''} · tap the chart to open a day`;
+  const tt = totals(flow(mine)), foreign = Object.keys(tt.by).some(c => c !== cfg.main);
+  $('figNote').textContent = !flow(mine).length ? '' : tt.missing.size ? `Running totals in ${CURS[cfg.main].name} · ${[...tt.missing].join(', ')} not counted until the app is online once` : `Running totals in ${CURS[cfg.main].name}${foreign ? ' · other currencies converted at today\'s rates' : ''} · tap the chart to open a day`;
 }
 function paintChart() {
   const s = $('chart'); if (!chartData) return;
@@ -503,12 +616,12 @@ const chartRO = new ResizeObserver(paintChart); chartRO.observe($('fig'));
 // calendar (week starts Saturday)
 function drawCal(mine) {
   const days = new Date(view.y, view.m + 1, 0).getDate(), first = (new Date(view.y, view.m, 1).getDay() + 1) % 7, today = ymd(new Date());
-  const has = {}; for (const e of mine) { const h = has[e.date] || (has[e.date] = {in: 0, out: 0}); h[e.type === 'income' ? 'in' : 'out']++; }
+  const has = {}; for (const e of mine) { const h = has[e.date] || (has[e.date] = {in: 0, out: 0, sv: 0}); h[isSav(e) ? 'sv' : e.type === 'income' ? 'in' : 'out']++; }
   let h = ['Sat','Sun','Mon','Tue','Wed','Thu','Fri'].map(d => `<div class="wd">${d}</div>`).join('');
   for (let i = 0; i < first; i++) h += '<div></div>';
   for (let d = 1; d <= days; d++) {
     const ds = view.y + '-' + pad(view.m + 1) + '-' + pad(d), x = has[ds];
-    h += `<button class="day${x ? ' has' : ''}${ds === today ? ' today' : ''}" data-day="${ds}">${d}<span class="dots">${x && x.in ? '<i style="background:var(--in)"></i>' : ''}${x && x.out ? '<i style="background:var(--out)"></i>' : ''}</span></button>`;
+    h += `<button class="day${x ? ' has' : ''}${ds === today ? ' today' : ''}" data-day="${ds}">${d}<span class="dots">${x && x.in ? '<i style="background:var(--in)"></i>' : ''}${x && x.out ? '<i style="background:var(--out)"></i>' : ''}${x && x.sv ? '<i style="background:var(--sav)"></i>' : ''}</span></button>`;
   }
   $('cal').innerHTML = h;
 }
@@ -564,6 +677,8 @@ function renderDay() {
   const join = kind => esc(joinMoney(t, kind));
   if (join('expense')) parts.push(`<span style="color:var(--out)">Spent ${join('expense')}</span>`);
   if (join('income')) parts.push(`<span style="color:var(--in)">Earned ${join('income')}</span>`);
+  if (join('save') || join('opening')) parts.push(`<span style="color:var(--sav)">Saved ${[join('save'), join('opening')].filter(Boolean).join(' + ')}</span>`);
+  if (join('withdraw')) parts.push(`<span style="color:var(--sav)">Took out ${join('withdraw')}</span>`);
   $('daySum').innerHTML = parts.join('') || '<span style="color:var(--mut)">Nothing logged on this day.</span>';
   const spentC = catRows(list, 'expense'), earnC = catRows(list, 'income');
   $('dayCats').innerHTML = (spentC ? `<div class="subh">Spent by category</div><div class="cats">${spentC}</div>` : '') + (earnC ? `<div class="subh" style="margin-top:10px">Earned by category</div><div class="cats">${earnC}</div>` : '');
@@ -581,11 +696,12 @@ function closeAll() { document.querySelectorAll('.sheet.open').forEach(x => x.cl
 let editing = null, newDate = null;
 const segVal = id => $(id).querySelector('button.on')?.dataset.v;
 const setSeg = (id, v) => $(id).querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
-['eType'].forEach(id => $(id).addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) setSeg(id, b.dataset.v); }));
-function openEditor(e, date) {
+const syncType = () => { const v = segVal('eType'), sv = v === 'save' || v === 'withdraw'; $('eCatWrap').hidden = sv; $('eOpenWrap').hidden = v !== 'save'; $('eItem').placeholder = sv ? 'e.g. Emergency fund, trip (optional)' : 'e.g. Expressway toll'; };
+['eType'].forEach(id => $(id).addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { setSeg(id, b.dataset.v); syncType(); } }));
+function openEditor(e, date, type) {
   editing = e || null; newDate = date || ymd(new Date());
-  $('eTitle').textContent = e ? 'Edit entry' : 'New entry';
-  setSeg('eType', e ? e.type : 'expense'); fillCurSelect($('eCur'), e ? e.currency : cfg.main);
+  $('eTitle').textContent = e ? 'Edit entry' : type === 'save' ? 'Add to savings' : type === 'withdraw' ? 'Take out of savings' : 'New entry';
+  setSeg('eType', e ? e.type : (type || 'expense')); $('eOpen').checked = !!(e && e.opening); syncType(); fillCurSelect($('eCur'), e ? e.currency : cfg.main);
   $('eAmt').value = e ? e.amount : ''; $('eDate').value = e ? e.date : newDate;
   $('eItem').value = e ? e.item : ''; $('eCat').value = e ? e.category : ''; $('eNote').value = e ? (e.note || '') : '';
   $('eDel').hidden = !e;
@@ -595,13 +711,13 @@ function openEditor(e, date) {
 async function saveEditor() {
   const amt = parseFloat($('eAmt').value);
   if (!(amt > 0)) { $('eAmt').focus(); return; }
-  const type = segVal('eType'), currency = $('eCur').value;
+  const type = segVal('eType'), currency = $('eCur').value, sv = type === 'save' || type === 'withdraw';
   const item = $('eItem').value.trim();
-  let cat = $('eCat').value.trim() || (type === 'income' ? P.categorizeIncome(item) : P.categorize(item, rules, allCats()));
-  const vals = {type, currency, amount: amt, date: $('eDate').value || newDate, item: item || cat, category: cat, note: $('eNote').value.trim()};
+  let cat = sv ? 'Savings' : $('eCat').value.trim() || (type === 'income' ? P.categorizeIncome(item) : P.categorize(item, rules, allCats()));
+  const vals = {type, currency, amount: amt, date: $('eDate').value || newDate, item: item || (sv ? '' : cat), category: cat, note: $('eNote').value.trim(), opening: type === 'save' && $('eOpen').checked};
   if (editing) {
     const old = Object.assign({}, editing);
-    if (vals.category !== old.category && old.item && !/^(other|other income)$/i.test(old.item)) rules[old.item.toLowerCase()] = vals.category;
+    if (!sv && !isSav(old) && vals.category !== old.category && old.item && !/^(other|other income)$/i.test(old.item)) rules[old.item.toLowerCase()] = vals.category;
     Object.assign(editing, vals); await putAll([editing]); persistSmall();
     const e = editing; undoStack.push({label: 'Change reverted.', undo: async () => { Object.assign(e, old); await putAll([e]); render(); }});
     toast('Saved');
@@ -638,13 +754,15 @@ function alike(a, b) {
 function applyEdit(e, ch) {
   const old = Object.assign({}, e); ch = Object.assign({}, ch);
   if (ch.dayOffset != null) { const d = new Date(); d.setDate(d.getDate() + ch.dayOffset); ch.date = ymd(d); }
-  if (ch.type && ch.type !== old.type && !ch.category) ch.category = ch.type === 'income' ? P.categorizeIncome(old.item) : P.categorize(old.item, rules, allCats());
+  if (ch.type && ch.type !== old.type && !ch.category) ch.category = ch.type === 'save' || ch.type === 'withdraw' ? 'Savings' : ch.type === 'income' ? P.categorizeIncome(old.item) : P.categorize(old.item, rules, allCats());
+  if (ch.type === 'save' || ch.type === 'withdraw') { ch.category = 'Savings'; if (!old.item || allCats().some(c => P.normalize(c) === P.normalize(old.item))) ch.item = ''; }
   if (ch.item && !ch.category && /^(other|other income)$/.test(old.category.toLowerCase())) { const c = e.type === 'income' ? P.categorizeIncome(ch.item) : P.categorize(ch.item, rules, allCats()); if (!/^other/i.test(c)) ch.category = c; }
   if (ch.category && !ch.item && ch.category !== old.category && (!old.item || allCats().some(c => P.normalize(c) === P.normalize(old.item)))) ch.item = ch.category;
   if (ch.category && !ch.item && ch.category !== old.category && (alike(old.item, ch.itemHint || ch.category) || alike(old.item, ch.category))) { ch.item = ch.itemHint || ch.category; fixes[P.normalize(old.item)] = ch.item; }
   if (ch.item && old.item && ch.item !== old.item && alike(old.item, ch.item)) fixes[P.normalize(old.item)] = ch.item;
-  for (const k of ['amount', 'category', 'item', 'date', 'note', 'type', 'currency']) if (ch[k] != null && ch[k] !== '') e[k] = k === 'amount' ? Number(ch[k]) : ch[k];
-  if (ch.category && ch.category !== old.category && old.item && !/^(other|other income|expense)$/i.test(old.item) && old.item.toLowerCase() !== old.category.toLowerCase()) rules[old.item.toLowerCase()] = ch.category;
+  for (const k of ['amount', 'category', 'item', 'date', 'note', 'type', 'currency']) if (ch[k] != null && (ch[k] !== '' || (k === 'item' && ch.type))) e[k] = k === 'amount' ? Number(ch[k]) : ch[k];
+  if (e.type !== 'save') e.opening = false;
+  if (!isSav(e) && !isSav(old) && ch.category && ch.category !== old.category && old.item && !/^(other|other income|expense)$/i.test(old.item) && old.item.toLowerCase() !== old.category.toLowerCase()) rules[old.item.toLowerCase()] = ch.category;
   persistSmall(); putAll([e]);
   return old;
 }
@@ -668,7 +786,8 @@ function editOn(e, it) {
   render();
   undoStack.push({label: `Changed it back to ${desc(old)}.`, undo: async () => { Object.assign(e, old); await putAll([e]); render(); }});
   if (it.changes.note && Object.keys(it.changes).length === 1) return out(`Note added${S()}. ${cap(desc(e))}: ${e.note}.`);
-  const kindTxt = e.type === 'income' ? 'earned' : 'spent';
+  const kindTxt = kindWord(e);
+  if (isSav(e)) return out(pick([`Done${S()}. It's now ${desc(e)}, ${kindTxt}.`, `Corrected${S()}. ${cap(desc(e))}, ${kindTxt}.`]));
   return out(pick([`Done${S()}. It's now ${desc(e)}, ${kindTxt}, under ${e.category}.`, `Corrected${S()}. ${cap(desc(e))}, under ${e.category}.`]));
 }
 async function handle(text) {
@@ -678,7 +797,8 @@ async function handle(text) {
   switch (it.type) {
     case 'confirm': { const p = pending; pending = null; return p ? await p() : out(`There's nothing waiting for a yes${S()}.`); }
     case 'cancel': awaiting = null; return out(`Very well${S()}. Nothing has been changed.`);
-    case 'help': return out(`I can log what you spend and earn, in taka or dollars, fix or remove entries, add notes, and tell you how the month is going${S()}. Try: spent 500 taka on lunch. Earned 200 dollars from a client. Change it to 100. The note is radiator fan. How much did I earn this month? Or simply, undo.`);
+    case 'help': return out(`I can log what you spend and earn, in any currency, keep your savings, fix or remove entries, add notes, and tell you how the month is going${S()}. Try: spent 500 taka on lunch. Earned 200 dollars from a client. Put 5000 into savings. Take 2000 out of savings. How much have I saved? Change it to 100. Or simply, undo.`);
+    case 'save': return await savingsMove(it, text);
     case 'undo': { const u = undoStack.pop(); if (!u) return out(`Nothing to undo${S()}.`); await u.undo(); return out(`Reversed${S()}. ` + u.label); }
     case 'add': {
       const e = await addParsed(it.parsed, text);
@@ -744,15 +864,16 @@ async function handle(text) {
       return editOn(e, it);
     }
     case 'query': {
-      if (it.what === 'last') { const e = byLogged(entries)[0]; return out(e ? `Your last entry was ${desc(e)}, ${e.type === 'income' ? 'earned' : 'spent'}, under ${e.category}${e.note ? ', note: ' + e.note : ''}.` : `No entries yet${S()}.`); }
-      let list = entries.filter(e => it.time.test(e.date));
+      if (it.what === 'last') { const e = byLogged(entries)[0]; return out(e ? `Your last entry was ${desc(e)}, ${kindWord(e)}${isSav(e) ? '' : ', under ' + e.category}${e.note ? ', note: ' + e.note : ''}.` : `No entries yet${S()}.`); }
+      if (it.what === 'savings') return savingsAnswer(it);
+      let list = flow(entries).filter(e => it.time.test(e.date));
       if (it.cur) list = list.filter(e => e.currency === it.cur);
       if (it.category) list = list.filter(e => e.category === it.category);
       if (it.words && it.words.length) { const m = C.findMatches(list, it.words, null, null); const byCat = P.categorize(it.words.join(' '), rules, allCats()); list = m.length ? m : (byCat !== 'Other' ? list.filter(e => e.category === byCat) : []); }
       const label = (it.category ? ' on ' + it.category : (it.words && it.words.length ? ' on ' + it.words.join(' ') : '')) + ' ' + it.time.label;
       const t = totals(list);
       if (it.what === 'net' || it.kind === 'net') {
-        const lines = Object.keys(t.by).map(c => { const n = t.by[c].income - t.by[c].expense; return `${n >= 0 ? 'up' : 'down'} ${spoken(Math.abs(n), c)}`; });
+        const lines = Object.keys(t.by).filter(c => t.by[c].income || t.by[c].expense).map(c => { const n = t.by[c].income - t.by[c].expense; return `${n >= 0 ? 'up' : 'down'} ${spoken(Math.abs(n), c)}`; });
         return out(lines.length ? `${cap(it.time.label)} you're ${lines.join(', and ')}${S()}. You earned ${moneyPhrase(t, 'income')} and spent ${moneyPhrase(t, 'expense')}.` : `Nothing recorded ${it.time.label}${S()}.`);
       }
       const kind = it.kind === 'income' ? 'income' : 'expense';
@@ -769,6 +890,45 @@ async function handle(text) {
     }
     default: return out(`I'm afraid I didn't catch that${S()}. Try "spent 500 taka on lunch", or ask what I can do.`, false);
   }
+}
+async function savingsMove(it, text) {
+  const now = new Date(), d = new Date(now); d.setDate(d.getDate() + ((it.dayOffset || (it.parsed && it.parsed.dayOffset)) || 0));
+  const base = {date: ymd(d), time: pad(now.getHours()) + ':' + pad(now.getMinutes()), said: String(text || '').trim(), category: 'Savings', note: ''};
+  if (it.dir === 'spend') {
+    // paid for something straight out of savings: it comes out of savings and shows as spending, so "left this month" doesn't drop
+    const p = it.parsed, fx = fixes[P.normalize(p.item || '')];
+    const w = Object.assign({id: newId(), type: 'withdraw', currency: p.currency || cfg.main, amount: p.amount, item: fx || p.item || ''}, base);
+    const x = Object.assign({id: newId(), type: 'expense', currency: p.currency || cfg.main, amount: p.amount, category: p.category, item: fx || p.item, note: 'Paid from savings'}, base, {category: p.category, note: 'Paid from savings'});
+    entries.push(w, x); lastAdded = x.id; await putAll([w, x]); view = {y: d.getFullYear(), m: d.getMonth()}; render();
+    undoStack.push({label: `Removed ${desc(x)}, and put it back into savings.`, undo: () => removeList([w, x])});
+    toast(`−${money(x.amount, x.currency)} · ${x.item} · from savings`);
+    return out(`Done${S()}. ${cap(desc(x))}, under ${x.category}, paid from savings. Your savings now stand at ${balancePhrase()}.`);
+  }
+  const e = Object.assign({id: newId(), type: it.dir === 'out' ? 'withdraw' : 'save', currency: it.currency || cfg.main, amount: it.amount, item: it.item || '', opening: it.dir === 'opening'}, base);
+  entries.push(e); lastAdded = e.id; await putAll([e]); view = {y: d.getFullYear(), m: d.getMonth()}; render();
+  undoStack.push({label: `Removed ${desc(e)} from savings.`, undo: () => removeList([e])});
+  toast(`${e.type === 'save' ? '+' : '−'}${money(e.amount, e.currency)} · savings`);
+  const forBit = e.item ? ` for ${/^[A-Z]{2,}/.test(e.item) ? e.item : e.item.charAt(0).toLowerCase() + e.item.slice(1)}` : '';
+  if (e.opening) return out(`Noted${S()}. ${cap(spoken(e.amount, e.currency))} already in savings${forBit}. It won't come out of this month. Total savings: ${balancePhrase()}.`);
+  if (e.type === 'save') return out(pick([`Very good${S()}. ${cap(spoken(e.amount, e.currency))} put into savings${forBit}. That brings your savings to ${balancePhrase()}.`, `Done${S()}. ${cap(spoken(e.amount, e.currency))} moved to savings${forBit}. You now have ${balancePhrase()} saved.`]));
+  const neg = totals(entries.filter(isSav)).eqBalance < 0;
+  return out(`Done${S()}. ${cap(spoken(e.amount, e.currency))} taken out of savings${forBit}, and added back to this month's money. ${neg ? 'That takes savings below zero — if you had money saved before, tell me, for example: I already have 50,000 in savings.' : 'Savings now stand at ' + balancePhrase() + '.'}`);
+}
+function balancePhrase() { const t = totals(entries.filter(isSav)); const cs = curs(t, 'balance'); if (!cs.length) return spoken(0, cfg.main);
+  const parts = cs.map(c => (t.by[c].balance < 0 ? 'minus ' : '') + spoken(Math.abs(t.by[c].balance), c)); return parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts[0]; }
+function savingsAnswer(it) {
+  const all = entries.filter(isSav);
+  if (!all.length) {
+    const tf = it.time || {label: 'this month', test: d => d.startsWith(ymd(new Date()).slice(0, 7))}, t = totals(flow(entries).filter(e => tf.test(e.date))), n = t.eqIn - t.eqOut;
+    return out(`Nothing has gone into savings yet${S()}. ${t.eqIn || t.eqOut ? `${cap(tf.label)} you're ${n >= 0 ? 'up' : 'down'} ${spoken(Math.abs(Math.round(n)), cfg.main)}.` : ''} Say "put 5000 into savings" to start.`);
+  }
+  if (it.time) {
+    const t = totals(all.filter(e => it.time.test(e.date) && !e.opening));
+    return out(`${cap(it.time.label)}${S()}, you put ${moneyPhrase(t, 'save')} into savings${t.eqWd ? ' and took out ' + moneyPhrase(t, 'withdraw') : ''}. Total savings: ${balancePhrase()}.`);
+  }
+  const t = totals(all.filter(e => e.date.startsWith(ymd(new Date()).slice(0, 7)) && !e.opening));
+  if (tab !== 'save') setTab('save', true);
+  return out(`You have ${balancePhrase()} in savings${S()}.${t.eqSave ? ` ${cap(moneyPhrase(t, 'save'))} of it went in this month.` : ''}`);
 }
 async function converse(text) {
   text = String(text || '').trim(); if (!text) return null;
@@ -857,6 +1017,7 @@ $('say').addEventListener('input', () => {
   const v = $('say').value.trim(); if (!v) { $('prev').innerHTML = ''; return; }
   const it = C.interpret(v, {pending: !!pending, awaiting: !!awaiting, rules, categories: allCats(), currency: cfg.main});
   const labels = {delete: 'Delete', edit: 'Change an entry', query: 'Question', rule: 'New rule', undo: 'Undo', help: 'Help', confirm: 'Yes', cancel: 'No', ask: 'Change an entry', answer: 'Answer'};
+  if (it.type === 'save') { $('prev').innerHTML = it.dir === 'spend' ? `<b style="color:var(--sav)">From savings</b> · −${esc(money(it.parsed.amount, it.parsed.currency))} · ${esc(it.parsed.item)}` : `<b style="color:var(--sav)">${it.dir === 'out' ? 'Out of savings −' : 'Into savings +'}${esc(money(it.amount, it.currency))}</b>${it.dir === 'opening' ? ' · already saved' : ''}${it.item ? ' · ' + esc(it.item) : ''}`; return; }
   $('prev').innerHTML = it.type === 'add' ? `<b>${it.parsed.type === 'income' ? '+' : '−'}${esc(money(it.parsed.amount, it.parsed.currency))}</b> · ${esc(it.parsed.category)} · ${esc(it.parsed.item)}` : `<b>${esc(labels[it.type] || 'Hmm')}</b> — tap send`;
 });
 $('logForm').addEventListener('submit', async ev => { ev.preventDefault(); const v = $('say').value; $('say').value = ''; $('prev').innerHTML = ''; await converse(v); });
@@ -869,9 +1030,14 @@ document.addEventListener('click', ev => {
   const cr = ev.target.closest('.cr'); if (cr) { const inDay = !!ev.target.closest('#daySheet'); openCat(cr.dataset.cat, cr.dataset.kind, inDay ? dayOpen : monthKey()); return; }
   const day = ev.target.closest('.day'); if (day && day.dataset.day) { openDay(day.dataset.day); return; }
   if (ev.target.id === 'moreBtn') { listLimit += 50; render(); }
+  if (ev.target.id === 'savMore') { savLimit += 50; renderSavings(); }
 });
 $('catKind').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { catKind = b.dataset.v; render(); } });
 $('catClose').onclick = () => closeSheet('catSheet');
+$('tabs').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) setTab(b.dataset.tab, true); });
+window.addEventListener('popstate', () => setTab(location.hash === '#savings' ? 'save' : 'dash', false));
+$('savAdd').onclick = () => openEditor(null, null, 'save');
+$('savTake').onclick = () => openEditor(null, null, 'withdraw');
 $('dayPrev').onclick = () => shiftDay(-1); $('dayNext').onclick = () => shiftDay(1);
 $('dayClose').onclick = () => closeSheet('daySheet');
 $('dayAdd').onclick = () => openEditor(null, dayOpen);
@@ -904,7 +1070,7 @@ $('addRule').onclick = () => { const k = $('rKw').value.trim().toLowerCase(), c 
 $('rules').addEventListener('click', ev => { const k = ev.target.dataset.rule; if (k) { delete rules[k]; persistSmall(); render(); } });
 function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
 $('exportCsv').onclick = () => {
-  const rows = [['Date', 'Time', 'Type', 'Currency', 'Amount', 'Category', 'Item', 'Note']].concat(newestFirst(entries).reverse().map(e => [e.date, e.time, e.type === 'income' ? 'Earned' : 'Spent', e.currency, e.amount, e.category, e.item, e.note || '']));
+  const rows = [['Date', 'Time', 'Type', 'Currency', 'Amount', 'Category', 'Item', 'Note']].concat(newestFirst(entries).reverse().map(e => [e.date, e.time, e.type === 'income' ? 'Earned' : e.type === 'save' ? (e.opening ? 'Savings (already had)' : 'Into savings') : e.type === 'withdraw' ? 'Out of savings' : 'Spent', e.currency, e.amount, e.category, e.item, e.note || '']));
   download(`taka-log-${ymd(new Date())}.csv`, rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n'), 'text/csv');
   $('cfgMsg').textContent = `Exported ${entries.length} entries.`;
 };
@@ -948,8 +1114,9 @@ function localHints() {   // examples in the person's own currency
   const c = CURS[cfg.main] || CURS.BDT, n = c.many;
   $('say').placeholder = `Type: spent 200 ${n} on lunch…`;
   if ($('bot').classList.contains('idle')) $('bot').innerHTML = `Tap to speak<small>"spent 500 ${esc(n)} on lunch" · "earned 200 dollars from a client"</small>`;
-  $('hfHint').textContent = `"500 ${n} on lunch" · "earned 200 dollars from a client" · "how much this month?"`;
+  $('hfHint').textContent = `"500 ${n} on lunch" · "earned 200 dollars from a client" · "put 5000 into savings"`;
 }
+if (location.hash === '#savings') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
 loadAll().then(() => { localHints(); render(); refreshRates(); });
 window.addEventListener('online', () => refreshRates());
 }

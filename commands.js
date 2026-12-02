@@ -73,7 +73,7 @@
       if (/^(no|nope|nah|cancel|stop|never mind|nevermind|forget it|abort|leave it)\b/.test(t)) return { type: 'cancel' };
       // a fresh, complete command wins over treating it as the answer
       const fresh = interpret(raw, Object.assign({}, ctx, { awaiting: false, pending: false }));
-      const isFresh = ['ask', 'delete', 'query', 'rule', 'undo', 'help'].includes(fresh.type)
+      const isFresh = ['ask', 'delete', 'query', 'rule', 'undo', 'help', 'save'].includes(fresh.type)
         || (fresh.type === 'edit' && fresh.scope === 'match' && (fresh.words || []).length)
         || (fresh.type === 'add' && /\b(spent|spend|paid|pay|bought|log|logged|cost)\b/.test(t));
       if (isFresh) return fresh;
@@ -103,6 +103,43 @@
     }
     if (/^(help|what can you do|what can i say|commands|how do i use (this|you))\b/.test(t)) return { type: 'help' };
     if (/^(undo|undo (that|it|last|the last one|last entry|my last entry)|oops|revert( that)?|go back)$/.test(t)) return { type: 'undo' };
+
+    // ---- savings: "put 5000 into savings", "save 10k", "take 2000 out of savings",
+    //      "spent 3000 from savings on a phone", "I already have 2 lakh in savings", "how much have I saved?"
+    {
+      const SAVN = '(?:savings? account|savings?|piggy ?bank|saving account)';
+      const savWord = new RegExp('\\b' + SAVN + '\\b|\\b(?:set|put|keep|kept|putting|setting|keeping) aside\\b');
+      const amtLike = /\d|\b(hundred|thousand|lakh|lac|crore|k)\b/;
+      const savQ = /^(how much|what|what's|whats|show|tell|give|check|do i have|have i|did i)\b/.test(t) || /\?\s*$/.test(String(raw)) || /\bhow much\b/.test(t);
+      if (savQ && (savWord.test(t) || /\b(saved|save|saving)\b/.test(t)) && !/\b(spent|spend|spending|earn|earned|earning|earnings|income)\b/.test(t))
+        return { type: 'query', what: 'savings', time: timeFilter(t, ctx.now) };
+      if (!savQ && amtLike.test(t) && !/\b(entry|entries|category|categories|change|update|edit|correct|fix|rename|delete|always|from now on)\b/.test(t)) {
+        const fromSav = new RegExp('\\b(?:out of|from|using|with)\\s+(?:my |the |our )?' + SAVN + '\\b');
+        const spendVerb = /\b(spent|spend|paid|pay|bought|buy|purchased)\b/;
+        const outVerb = /\b(withdraw|withdrew|withdrawn|took|take|taking|pulled|pull|used|use|moved|move|transferred|transfer|got|get|borrowed|borrow|removed|remove|cashed|broke|break)\b/;
+        const opening = /\b(already|currently|starting|opening|existing|so far)\b/.test(t) || new RegExp("^(?:i have|i have got|i've got|i got|there is|there's|i've)\\b.*\\b(?:in|as) (?:my |the )?" + SAVN).test(t) || new RegExp(SAVN + ' (?:balance )?(?:is|are|of|stands at)\\b').test(t);
+        let dir = null;
+        if (fromSav.test(t) && spendVerb.test(t)) dir = 'spend';
+        else if (fromSav.test(t) || (outVerb.test(t) && savWord.test(t) && !/\b(to|into|in)\s+(?:my |the |our )?(?:savings?|piggy)/.test(t))) dir = 'out';
+        else if (savWord.test(t) || (/^(?:i |i've |i have |just )*(save|saved|saving)\b/.test(t) && !/\b(on|off)\b/.test(t))) dir = 'in';
+        if (dir === 'spend') {
+          const r = P.parse(String(raw).replace(new RegExp('\\b(?:out of|from|using|with)\\s+(?:my |the |our )?' + SAVN + '\\b', 'i'), ' '), { rules: ctx.rules, categories: ctx.categories, defaultCurrency: ctx.currency });
+          if (r.ok) return { type: 'save', dir: 'spend', parsed: Object.assign(r, { type: 'expense' }) };
+        } else if (dir) {
+          const forM = t.match(/\b(?:for|towards?|toward)\s+(?:a |an |the |my |our )?([a-z][a-z '\-]*?)(?:\s+(?:today|yesterday))?$/);
+          const stripped = String(raw)
+            .replace(new RegExp('\\b(?:in|into|to|out of|from|toward|towards|inside)?\\s*(?:my |the |our )?' + SAVN + '\\b', 'gi'), ' ')
+            .replace(/\b(?:set|put|keep|kept|putting|setting|keeping) aside\b/gi, ' ')
+            .replace(/\b(?:for|towards?)\s+(?:a |an |the |my |our )?[a-z][a-z '\-]*$/i, ' ')
+            .replace(/\b(?:i|i've|i have|have|has|already|currently|just|put|putting|move|moved|moving|transfer|transferred|save|saved|saving|deposit|deposited|add|added|withdraw|withdrew|withdrawn|took|take|taking|pulled|pull|used|use|got|get|borrowed|borrow|removed|remove|cashed|broke|break|there is|there's|balance|is|are|of|stands at|starting|opening|existing|so far|out|my|the|a|in|into|to|from)\b/gi, ' ');
+          const r = P.parse(stripped, { defaultCurrency: ctx.currency });
+          if (r.ok) {
+            const item = forM && !/^(savings?|later|now|future)$/.test(forM[1].trim()) ? forM[1].trim().replace(/\b[a-z]/, c => c.toUpperCase()) : '';
+            return { type: 'save', dir: dir === 'in' && opening ? 'opening' : dir, amount: r.amount, currency: r.currency, item, dayOffset: r.dayOffset || 0 };
+          }
+        }
+      }
+    }
 
     const commandy = /\b(update|change|edit|correct|fix|modify|rename|delete|remove|move|put|set|make)\b/.test(t) && !/\bhow much\b/.test(t);
     const isQuestion = !commandy && (/^(how much|how many|what|what's|whats|which|show|tell|give|total|sum|did i|have i|list|read)\b/.test(t) || /\?\s*$/.test(String(raw)) || /\bhow much\b/.test(t));
@@ -167,6 +204,7 @@
       if (/^cur[a-z]{3}$/.test(tp)) changes.currency = tp.slice(3).toUpperCase();
       else if (/^(income|earnings?|money (?:in|coming in)|payment received)$/.test(tp)) changes.type = 'income';
       else if (/^(expense|expenses|expenditure|spending|cost)$/.test(tp)) changes.type = 'expense';
+      else if (/^(savings?|saving|my savings|savings deposit)$/.test(tp)) changes.type = 'save';
       if (changes.currency || changes.type) { toPart = ''; }
       if (/\brename\b/.test(t) || (toVal && /^(item|name|description|title)$/.test(field || ''))) { if (toVal) changes.item = toVal.replace(/\b[a-z]/, c => c.toUpperCase()); }
       else if (toVal && /^notes?$/.test(field || '')) changes.note = toVal.replace(/\b[a-z]/, c => c.toUpperCase());
