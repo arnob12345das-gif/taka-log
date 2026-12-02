@@ -83,6 +83,20 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .cr .tr i{display:block;height:100%;border-radius:3px;animation:grow .7s var(--ease) both;transform-origin:left}
 .cr .p{font-size:12px;color:var(--mut);font-weight:500;margin-left:6px}
 @keyframes grow{from{transform:scaleX(0)}}
+/* category pop-up rows: date · time · amount on every line */
+.cx{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:0 12px;align-items:center;padding:10px;margin:0 -10px;border-radius:14px;cursor:pointer}
+.cx:active{background:var(--glass2)}
+.cx+.cx{border-top:1px solid var(--line)}
+.cx .dt{width:48px;height:48px;border-radius:12px;background:var(--glass2);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.cx .dt b{font-size:17px;font-variant-numeric:tabular-nums}
+.cx .dt span{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.02em}
+.cx .t{font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cx .m{font-size:12.5px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cx .a{font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.stats3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 12px}
+.stats3 div{background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:10px}
+.stats3 span{display:block;font-size:11.5px;color:var(--mut)}
+.stats3 b{font-variant-numeric:tabular-nums;font-size:15px;white-space:nowrap}
 .subh{font-size:12.5px;color:var(--mut);font-weight:600;margin:6px 0 4px}
 .dh{font-size:12.5px;color:var(--mut);margin:14px 2px 2px;font-weight:600;display:flex;justify-content:space-between}
 .dh:first-child{margin-top:0}
@@ -245,7 +259,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 
 <!-- settings -->
 <div class="sheet" id="setup" role="dialog" aria-label="Settings">
-  <div class="grab"></div><h3>Settings <span class="ver">version 21</span></h3>
+  <div class="grab"></div><h3>Settings <span class="ver">version 22</span></h3>
   <label class="chk"><input type="checkbox" id="talk"> Speak replies out loud</label>
   <div class="row"><div><label for="addr">It calls you</label><input id="addr" placeholder="e.g. sir, or your name"></div><div><label for="voiceSel">Its voice</label><select id="voiceSel"><option value="en-GB">British</option><option value="en-IN">Indian</option><option value="en-US">American</option></select></div></div>
   <label for="hearSel">Your accent (helps it hear you)</label>
@@ -480,9 +494,19 @@ function renderCat() {
   $('catTitle').textContent = `${cat} · ${when}`;
   const t = totals(list), k = kind === 'income' ? 'income' : 'expense';
   const amt = ['BDT', 'USD'].filter(c => t[c][k]).map(c => esc(money(t[c][k], c))).join(' + ');
-  $('catSum').innerHTML = `<span style="color:${kind === 'income' ? 'var(--in)' : 'var(--out)'}">${kind === 'income' ? 'Earned' : 'Spent'} ${amt || '0'}</span><span style="color:var(--mut)">${list.length} ${list.length === 1 ? 'entry' : 'entries'}</span>`;
-  let html = '', last = '';
-  for (const e of list) { if (scope.length !== 10 && e.date !== last) { last = e.date; html += `<div class="dh"><span>${esc(dayLabel(e.date))}</span></div>`; } html += rowHTML(e); }
+  const col = kind === 'income' ? 'var(--in)' : 'var(--out)';
+  const avg = list.length ? ['BDT', 'USD'].filter(c => t[c][k]).map(c => esc(money(Math.round(t[c][k] / list.filter(e => e.currency === c).length), c))).join(' + ') : '–';
+  const big = list.length ? list.reduce((a, e) => eq(e) > eq(a) ? e : a) : null;
+  $('catSum').innerHTML = '';
+  let html = `<div class="stats3"><div><span>${kind === 'income' ? 'Earned' : 'Spent'}</span><b style="color:${col}">${amt || '0'}</b></div><div><span>Entries</span><b>${list.length}</b></div><div><span>Average</span><b>${avg}</b></div></div>`;
+  if (big && list.length > 1) html += `<div class="subh" style="margin:0 0 8px">Biggest: ${esc(money(big.amount, big.currency))} on ${esc(new Date(big.date + 'T00:00').toLocaleDateString('en-GB', {day: 'numeric', month: 'short'}))}</div>`;
+  for (const e of list) {
+    const d = new Date(e.date + 'T00:00');
+    const when = d.toLocaleDateString('en-GB', {weekday: 'long'}) + (e.time ? ' · ' + e.time : '');
+    html += `<div class="cx" data-id="${esc(e.id)}"><div class="dt"><b>${d.getDate()}</b><span>${d.toLocaleDateString('en-GB', {month: 'short'})}</span></div>
+      <div><div class="t">${esc(e.item || e.category)}</div><div class="m">${esc(when)}${e.note ? ' · ' + esc(e.note) : ''}</div></div>
+      <div class="a" style="color:${kind === 'income' ? 'var(--in)' : 'var(--ink)'}">${kind === 'income' ? '+' : '−'}${esc(money(e.amount, e.currency))}</div></div>`;
+  }
   $('catList').innerHTML = html || '<div class="empty">Nothing here any more.</div>';
 }
 
@@ -799,6 +823,7 @@ $('prevM').onclick = () => { view.m--; if (view.m < 0) { view.m = 11; view.y--; 
 $('nextM').onclick = () => { view.m++; if (view.m > 11) { view.m = 0; view.y++; } listLimit = 25; render(); };
 $('undo').onclick = () => { $('toast').classList.remove('show'); converse('undo'); };
 document.addEventListener('click', ev => {
+  const cx = ev.target.closest('.cx'); if (cx) { const e = entries.find(x => x.id === cx.dataset.id); if (e) openEditor(e); return; }
   const row = ev.target.closest('.e'); if (row) { const e = entries.find(x => x.id === row.dataset.id); if (e) openEditor(e); return; }
   const cr = ev.target.closest('.cr'); if (cr) { const inDay = !!ev.target.closest('#daySheet'); openCat(cr.dataset.cat, cr.dataset.kind, inDay ? dayOpen : monthKey()); return; }
   const day = ev.target.closest('.day'); if (day && day.dataset.day) { openDay(day.dataset.day); return; }
