@@ -311,7 +311,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 
 <!-- settings -->
 <div class="sheet" id="setup" role="dialog" aria-label="Settings">
-  <div class="grab"></div><h3>Settings <span class="ver">version 25</span></h3>
+  <div class="grab"></div><h3>Settings <span class="ver">version 26</span></h3>
   <label class="chk"><input type="checkbox" id="talk"> Speak replies out loud</label>
   <div class="row"><div><label for="addr">It calls you</label><input id="addr" placeholder="e.g. sir, or your name"></div><div><label for="voiceSel">Its voice</label><select id="voiceSel"><option value="en-GB">British</option><option value="en-IN">Indian</option><option value="en-US">American</option></select></div></div>
   <label for="hearSel">Your accent (helps it hear you)</label>
@@ -570,6 +570,7 @@ function setTab(name, push) {
   if (name === 'save') $('stageSlot').appendChild(stage); else $('net').after(stage);
   if (push) { try { name === 'save' ? history.pushState({tab: 'save'}, '', '#savings') : history.back(); } catch (e) {} }
   window.scrollTo({top: 0});
+  if (!rec && !$('hf').classList.contains('show')) localHints(true);
   if (name === 'dash') paintChart();
 }
 
@@ -1110,11 +1111,16 @@ if ('serviceWorker' in navigator) {
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) hfHide(); });
 
-function localHints() {   // examples in the person's own currency
-  const c = CURS[cfg.main] || CURS.BDT, n = c.many;
-  $('say').placeholder = `Type: spent 200 ${n} on lunch…`;
-  if ($('bot').classList.contains('idle')) $('bot').innerHTML = `Tap to speak<small>"spent 500 ${esc(n)} on lunch" · "earned 200 dollars from a client"</small>`;
-  $('hfHint').textContent = `"500 ${n} on lunch" · "earned 200 dollars from a client" · "put 5000 into savings"`;
+function localHints(reset) {   // examples in the person's own currency, for the tab that's open
+  const c = CURS[cfg.main] || CURS.BDT, n = c.many, sv = tab === 'save';
+  if (reset) { $('bot').classList.remove('bad'); $('bot').classList.add('idle'); }
+  $('say').placeholder = sv ? `Type: put 5000 ${n} into savings…` : `Type: spent 200 ${n} on lunch…`;
+  if ($('bot').classList.contains('idle')) $('bot').innerHTML = sv
+    ? `Tap to speak<small>"put 5000 ${esc(n)} into savings" · "take 2000 out of savings" · "how much have I saved?"</small>`
+    : `Tap to speak<small>"spent 500 ${esc(n)} on lunch" · "earned 200 dollars from a client"</small>`;
+  $('hfHint').textContent = sv
+    ? `"put 5000 ${n} into savings" · "take 2000 out of savings" · "spent 3000 from savings on a phone"`
+    : `"500 ${n} on lunch" · "earned 200 dollars from a client" · "how much this month?"`;
 }
 if (location.hash === '#savings') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
 loadAll().then(() => { localHints(); render(); refreshRates(); });
