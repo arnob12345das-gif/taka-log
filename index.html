@@ -73,6 +73,17 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .day .dots{display:flex;gap:3px;height:5px}
 .day .dots i{width:5px;height:5px;border-radius:50%}
 /* entries */
+/* category overview */
+.cats{display:flex;flex-direction:column;gap:4px}
+.cr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:8px 10px;margin:0 -10px;border-radius:12px;text-align:left;width:calc(100% + 20px)}
+.cr:active{background:var(--glass2)}
+.cr .n{font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cr .v{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right;font-weight:600}
+.cr .tr{grid-column:1/-1;height:6px;border-radius:3px;background:rgba(255,255,255,.06);overflow:hidden}
+.cr .tr i{display:block;height:100%;border-radius:3px;animation:grow .7s var(--ease) both;transform-origin:left}
+.cr .p{font-size:12px;color:var(--mut);font-weight:500;margin-left:6px}
+@keyframes grow{from{transform:scaleX(0)}}
+.subh{font-size:12.5px;color:var(--mut);font-weight:600;margin:6px 0 4px}
 .dh{font-size:12.5px;color:var(--mut);margin:14px 2px 2px;font-weight:600;display:flex;justify-content:space-between}
 .dh:first-child{margin-top:0}
 .e{display:grid;grid-template-columns:32px 1fr auto;gap:0 12px;align-items:center;padding:10px;margin:0 -10px;border-radius:14px;cursor:pointer;transition:background .2s}
@@ -172,6 +183,11 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
   </section>
 
   <section class="card">
+    <h2><span>By category</span><span class="seg" id="catKind" style="padding:3px;border-radius:12px"><button type="button" data-v="expense" class="out on" style="min-height:30px;padding:0 12px">Spent</button><button type="button" data-v="income" class="in" style="min-height:30px;padding:0 12px">Earned</button></span></h2>
+    <div class="cats" id="cats"></div>
+  </section>
+
+  <section class="card">
     <h2><span>Pick a day</span><span style="font-weight:500">Tap to see it in detail</span></h2>
     <div class="cal" id="cal"></div>
   </section>
@@ -199,8 +215,19 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
   <div class="grab"></div>
   <h3><span id="dayTitle">Day</span><span class="dnav"><button id="dayPrev" aria-label="Previous day">‹</button><button id="dayNext" aria-label="Next day">›</button></span></h3>
   <div class="dsum" id="daySum"></div>
+  <div id="dayCats"></div>
+  <div class="subh" id="dayEntriesH">Entries</div>
   <div id="dayList"></div>
   <div class="row" style="margin-top:14px"><button class="btn pri" id="dayAdd">Add entry for this day</button><button class="btn sec" id="dayClose">Close</button></div>
+</div>
+
+<!-- one category in detail -->
+<div class="sheet" id="catSheet" role="dialog" aria-label="Category detail">
+  <div class="grab"></div>
+  <h3><span id="catTitle">Category</span></h3>
+  <div class="dsum" id="catSum"></div>
+  <div id="catList"></div>
+  <div class="row" style="margin-top:14px"><button class="btn sec" id="catClose">Close</button></div>
 </div>
 
 <!-- edit / add an entry -->
@@ -218,7 +245,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 
 <!-- settings -->
 <div class="sheet" id="setup" role="dialog" aria-label="Settings">
-  <div class="grab"></div><h3>Settings <span class="ver">version 20</span></h3>
+  <div class="grab"></div><h3>Settings <span class="ver">version 21</span></h3>
   <label class="chk"><input type="checkbox" id="talk"> Speak replies out loud</label>
   <div class="row"><div><label for="addr">It calls you</label><input id="addr" placeholder="e.g. sir, or your name"></div><div><label for="voiceSel">Its voice</label><select id="voiceSel"><option value="en-GB">British</option><option value="en-IN">Indian</option><option value="en-US">American</option></select></div></div>
   <label for="hearSel">Your accent (helps it hear you)</label>
@@ -361,6 +388,8 @@ function render() {
   $('net').innerHTML = mine.length ? `Left this month: <b style="color:${net >= 0 ? 'var(--in)' : 'var(--bad)'}">${net >= 0 ? '' : '−'}${esc(money(Math.abs(Math.round(net)), 'BDT'))}</b>${t.USD.income || t.USD.expense ? ` <span style="font-size:12px">(dollars at ৳${esc(cfg.rate)})</span>` : ''}` : '';
   drawChart(mine, oc);
   drawCal(mine);
+  $('catKind').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === catKind));
+  $('cats').innerHTML = catRows(mine, catKind, {color: oc}) || `<div class="empty">${catKind === 'income' ? 'No earnings' : 'No spending'} this month yet.</div>`;
   // recent list
   const rec = newestFirst(mine);
   let html = '', last = '';
@@ -374,6 +403,7 @@ function render() {
   $('catList').innerHTML = allCats().map(c => `<option value="${esc(c)}">`).join('');
   $('rules').innerHTML = Object.entries(rules).map(([k, c]) => `<div><span>${esc(k)} → <b>${esc(c)}</b></span><button data-rule="${esc(k)}">Remove</button></div>`).join('');
   if ($('daySheet').classList.contains('open')) renderDay();
+  if ($('catSheet').classList.contains('open')) renderCat();
 }
 const dayLabel = d => { const x = new Date(d + 'T00:00'), t = new Date(); const y = new Date(); y.setDate(t.getDate() - 1);
   if (d === ymd(t)) return 'Today'; if (d === ymd(y)) return 'Yesterday';
@@ -428,6 +458,34 @@ function drawCal(mine) {
   $('cal').innerHTML = h;
 }
 
+// ---------------- categories ----------------
+let catKind = 'expense';
+function catRows(list, kind, opts) {
+  const by = {};
+  for (const e of list) if ((e.type || 'expense') === kind) { const c = by[e.category] || (by[e.category] = {eq: 0, BDT: 0, USD: 0, n: 0}); c.eq += eq(e); c[e.currency === 'USD' ? 'USD' : 'BDT'] += Number(e.amount); c.n++; }
+  const rows = Object.entries(by).sort((a, b) => b[1].eq - a[1].eq);
+  const total = rows.reduce((s, [, v]) => s + v.eq, 0) || 1, color = kind === 'income' ? 'var(--in)' : (opts && opts.color) || 'var(--out)';
+  return rows.map(([c, v]) => {
+    const amt = ['BDT', 'USD'].filter(k => v[k]).map(k => money(v[k], k)).join(' + ');
+    return `<button class="cr" data-cat="${esc(c)}" data-kind="${kind}"><span class="n">${esc(c)}<span class="p">${v.n} ${v.n === 1 ? 'entry' : 'entries'}</span></span><span class="v">${esc(amt)}<span class="p">${Math.round(v.eq / total * 100)}%</span></span><span class="tr"><i style="width:${Math.max(3, v.eq / total * 100)}%;background:${color}"></i></span></button>`;
+  }).join('');
+}
+let catOpen = null;
+function openCat(cat, kind, scope) { catOpen = {cat, kind, scope}; renderCat(); openSheet('catSheet'); }
+function renderCat() {
+  if (!catOpen) return;
+  const {cat, kind, scope} = catOpen;
+  const list = newestFirst(entries.filter(e => e.category === cat && (e.type || 'expense') === kind && (scope.length === 10 ? e.date === scope : e.date.startsWith(scope))));
+  const when = scope.length === 10 ? new Date(scope + 'T00:00').toLocaleDateString('en-GB', {day: 'numeric', month: 'long'}) : MONTHS[+scope.slice(5, 7) - 1] + ' ' + scope.slice(0, 4);
+  $('catTitle').textContent = `${cat} · ${when}`;
+  const t = totals(list), k = kind === 'income' ? 'income' : 'expense';
+  const amt = ['BDT', 'USD'].filter(c => t[c][k]).map(c => esc(money(t[c][k], c))).join(' + ');
+  $('catSum').innerHTML = `<span style="color:${kind === 'income' ? 'var(--in)' : 'var(--out)'}">${kind === 'income' ? 'Earned' : 'Spent'} ${amt || '0'}</span><span style="color:var(--mut)">${list.length} ${list.length === 1 ? 'entry' : 'entries'}</span>`;
+  let html = '', last = '';
+  for (const e of list) { if (scope.length !== 10 && e.date !== last) { last = e.date; html += `<div class="dh"><span>${esc(dayLabel(e.date))}</span></div>`; } html += rowHTML(e); }
+  $('catList').innerHTML = html || '<div class="empty">Nothing here any more.</div>';
+}
+
 // ---------------- day detail ----------------
 let dayOpen = null;
 function openDay(ds) { dayOpen = ds; renderDay(); openSheet('daySheet'); }
@@ -442,6 +500,9 @@ function renderDay() {
   if (join('expense')) parts.push(`<span style="color:var(--out)">Spent ${join('expense')}</span>`);
   if (join('income')) parts.push(`<span style="color:var(--in)">Earned ${join('income')}</span>`);
   $('daySum').innerHTML = parts.join('') || '<span style="color:var(--mut)">Nothing logged on this day.</span>';
+  const spentC = catRows(list, 'expense'), earnC = catRows(list, 'income');
+  $('dayCats').innerHTML = (spentC ? `<div class="subh">Spent by category</div><div class="cats">${spentC}</div>` : '') + (earnC ? `<div class="subh" style="margin-top:10px">Earned by category</div><div class="cats">${earnC}</div>` : '');
+  $('dayEntriesH').hidden = !list.length;
   $('dayList').innerHTML = list.map(rowHTML).join('');
 }
 const shiftDay = n => { const d = new Date(dayOpen + 'T00:00'); d.setDate(d.getDate() + n); dayOpen = ymd(d); renderDay(); };
@@ -739,9 +800,12 @@ $('nextM').onclick = () => { view.m++; if (view.m > 11) { view.m = 0; view.y++; 
 $('undo').onclick = () => { $('toast').classList.remove('show'); converse('undo'); };
 document.addEventListener('click', ev => {
   const row = ev.target.closest('.e'); if (row) { const e = entries.find(x => x.id === row.dataset.id); if (e) openEditor(e); return; }
+  const cr = ev.target.closest('.cr'); if (cr) { const inDay = !!ev.target.closest('#daySheet'); openCat(cr.dataset.cat, cr.dataset.kind, inDay ? dayOpen : monthKey()); return; }
   const day = ev.target.closest('.day'); if (day && day.dataset.day) { openDay(day.dataset.day); return; }
   if (ev.target.id === 'moreBtn') { listLimit += 50; render(); }
 });
+$('catKind').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { catKind = b.dataset.v; render(); } });
+$('catClose').onclick = () => closeSheet('catSheet');
 $('dayPrev').onclick = () => shiftDay(-1); $('dayNext').onclick = () => shiftDay(1);
 $('dayClose').onclick = () => closeSheet('daySheet');
 $('dayAdd').onclick = () => openEditor(null, dayOpen);
