@@ -38,7 +38,10 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .stat.r h3{justify-content:flex-end}
 .stat h3 i{width:8px;height:8px;border-radius:50%;background:currentColor}
 .big{font-size:clamp(24px,7.4vw,34px);font-weight:700;letter-spacing:-.025em;line-height:1.15;font-variant-numeric:tabular-nums;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sub{font-size:14px;color:var(--mut);font-variant-numeric:tabular-nums;min-height:21px}
+.sub{font-size:14px;color:var(--mut);font-variant-numeric:tabular-nums;min-height:4px}
+.big div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.big.n2{font-size:clamp(22px,6.6vw,30px)}
+.big.n3{font-size:clamp(18px,5.4vw,24px)}
 .net{text-align:center;font-size:14px;color:var(--mut);margin:10px 0 0}
 .net b{font-variant-numeric:tabular-nums}
 .card{background:var(--glass);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin:12px 0}
@@ -259,7 +262,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 
 <!-- settings -->
 <div class="sheet" id="setup" role="dialog" aria-label="Settings">
-  <div class="grab"></div><h3>Settings <span class="ver">version 23</span></h3>
+  <div class="grab"></div><h3>Settings <span class="ver">version 24</span></h3>
   <label class="chk"><input type="checkbox" id="talk"> Speak replies out loud</label>
   <div class="row"><div><label for="addr">It calls you</label><input id="addr" placeholder="e.g. sir, or your name"></div><div><label for="voiceSel">Its voice</label><select id="voiceSel"><option value="en-GB">British</option><option value="en-IN">Indian</option><option value="en-US">American</option></select></div></div>
   <label for="hearSel">Your accent (helps it hear you)</label>
@@ -424,11 +427,16 @@ function render() {
   $('monLbl').textContent = MONTHS[view.m] + ' ' + view.y;
   const mine = entries.filter(e => e.date && e.date.startsWith(key));
   const t = totals(mine);
-  const [ob, os] = bothLines(t, 'expense'), [ib, is] = bothLines(t, 'income');
+  const bigLines = (el, kind) => {
+    const cs = curs(t, kind), lines = cs.length ? cs.slice(0, 4).map(c => money(t.by[c][kind], c)) : [money(0, cfg.main)];
+    el.innerHTML = lines.map(l => `<div>${esc(l)}</div>`).join('');
+    el.classList.toggle('n2', lines.length === 2); el.classList.toggle('n3', lines.length >= 3);
+    return cs.length > 4 ? `+ ${cs.length - 4} more` : '';
+  };
   const oc = outColor(t);
-  $('outBig').textContent = ob; $('outSub').textContent = os; $('outCard').style.color = oc; $('outBig').style.color = oc;
+  $('outSub').textContent = bigLines($('outBig'), 'expense'); $('outCard').style.color = oc; $('outBig').style.color = oc;
   $('outCard').querySelector('h3 i').style.background = oc;
-  $('inBig').textContent = ib; $('inSub').textContent = is; $('inBig').style.color = 'var(--in)';
+  $('inSub').textContent = bigLines($('inBig'), 'income'); $('inBig').style.color = 'var(--in)';
   $('legOut').style.background = oc;
   const net = t.eqIn - t.eqOut;
   const foreign = Object.keys(t.by).some(c => c !== cfg.main);
