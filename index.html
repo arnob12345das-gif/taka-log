@@ -249,7 +249,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
   <div class="grab"></div>
   <h3 id="eTitle">Edit entry</h3>
   <div class="seg" id="eType" style="margin-top:10px"><button type="button" data-v="expense" class="out">Spent</button><button type="button" data-v="income" class="in">Earned</button></div>
-  <div class="seg" id="eCur" style="margin-top:8px"><button type="button" data-v="BDT">৳ Taka</button><button type="button" data-v="USD">$ Dollar</button></div>
+  <label for="eCur">Currency</label><select id="eCur"></select>
   <div class="row"><div><label for="eAmt">Amount</label><input id="eAmt" type="number" inputmode="decimal" step="any"></div><div><label for="eDate">Date</label><input id="eDate" type="date"></div></div>
   <label for="eItem">What for</label><input id="eItem" placeholder="e.g. Expressway toll">
   <label for="eCat">Category</label><input id="eCat" list="catList">
@@ -259,12 +259,13 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 
 <!-- settings -->
 <div class="sheet" id="setup" role="dialog" aria-label="Settings">
-  <div class="grab"></div><h3>Settings <span class="ver">version 22</span></h3>
+  <div class="grab"></div><h3>Settings <span class="ver">version 23</span></h3>
   <label class="chk"><input type="checkbox" id="talk"> Speak replies out loud</label>
   <div class="row"><div><label for="addr">It calls you</label><input id="addr" placeholder="e.g. sir, or your name"></div><div><label for="voiceSel">Its voice</label><select id="voiceSel"><option value="en-GB">British</option><option value="en-IN">Indian</option><option value="en-US">American</option></select></div></div>
   <label for="hearSel">Your accent (helps it hear you)</label>
   <select id="hearSel"><option value="en-IN">South Asian English</option><option value="en-GB">British English</option><option value="en-US">American English</option></select>
-  <label for="rate">Dollar rate for the chart (৳ per $1)</label><input id="rate" type="number" inputmode="decimal" step="any">
+  <label for="mainCur">Main currency (used when you don't name one)</label><select id="mainCur"></select>
+  <div class="msg" id="rateMsg" style="margin-top:6px"></div>
   <label>Your word → category rules</label>
   <div class="row"><input id="rKw" placeholder="word, e.g. steering"><input id="rCat" placeholder="category" list="catList"></div>
   <button class="btn sec" id="addRule" style="width:100%;margin-top:8px">Add rule</button>
@@ -296,15 +297,22 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const pad = n => String(n).padStart(2, '0');
 const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-const money = (n, cur) => cur === 'USD' ? '$' + Number(n).toLocaleString('en-US', {maximumFractionDigits: 2}) : '৳' + Number(n).toLocaleString('en-IN', {maximumFractionDigits: 2});
-const spoken = (n, cur) => Number(n).toLocaleString(cur === 'USD' ? 'en-US' : 'en-IN', {maximumFractionDigits: 2}) + (cur === 'USD' ? (Number(n) === 1 ? ' dollar' : ' dollars') : ' taka');
+const CURS = P.CUR;   // code -> {name, sym, one, many}
+const curLocale = c => (c === 'BDT' || c === 'INR' || c === 'NPR' || c === 'PKR') ? 'en-IN' : 'en-US';
+const money = (n, cur) => { cur = CURS[cur] ? cur : 'BDT'; const sym = CURS[cur].sym, num = Number(n).toLocaleString(curLocale(cur), {maximumFractionDigits: 2});
+  return /^[A-Za-z]{2,}$/.test(sym) ? num + ' ' + sym : sym + num; };
+const spoken = (n, cur) => { const c = CURS[cur] || CURS.BDT; return Number(n).toLocaleString(curLocale(cur), {maximumFractionDigits: 2}) + ' ' + (Number(n) === 1 ? c.one : c.many); };
 const cap = x => x ? x.charAt(0).toUpperCase() + x.slice(1) : x;
 const pick = a => a[Math.floor(Math.random() * a.length)];
 
 function load(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
 function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
-let cfg = Object.assign({talk: true, addr: '', voice: 'en-GB', hear: 'en-IN', rate: 123}, load('tl.cfg', {}));
+const REGION_CUR = {BD: 'BDT', US: 'USD', TR: 'TRY', GB: 'GBP', IN: 'INR', PK: 'PKR', NP: 'NPR', LK: 'LKR', AE: 'AED', SA: 'SAR', QA: 'QAR', KW: 'KWD', OM: 'OMR', MY: 'MYR', SG: 'SGD', CA: 'CAD', AU: 'AUD', NZ: 'NZD', HK: 'HKD', JP: 'JPY', CN: 'CNY', KR: 'KRW', TH: 'THB', ID: 'IDR', PH: 'PHP', MX: 'MXN', CH: 'CHF', RU: 'RUB', UA: 'UAH', EG: 'EGP', NG: 'NGN', ZA: 'ZAR', BR: 'BRL', SE: 'SEK', NO: 'NOK', DK: 'DKK', PL: 'PLN', KZ: 'KZT', VN: 'VND', MM: 'MMK',
+  DE: 'EUR', FR: 'EUR', IT: 'EUR', ES: 'EUR', NL: 'EUR', BE: 'EUR', AT: 'EUR', IE: 'EUR', PT: 'EUR', FI: 'EUR', GR: 'EUR'};
+const saved = load('tl.cfg', null);
+function guessCur() { try { const r = (navigator.language || '').split('-')[1]; return REGION_CUR[(r || '').toUpperCase()] || 'BDT'; } catch (e) { return 'BDT'; } }
+let cfg = Object.assign({talk: true, addr: '', voice: 'en-GB', hear: 'en-IN', main: saved ? 'BDT' : guessCur()}, saved || {});
 let rules = load('tl.rules', {}); delete rules.other; delete rules.expense;
 let fixes = load('tl.fixes', {});
 const S = () => cfg.addr ? ', ' + cfg.addr : '';
@@ -329,7 +337,7 @@ function tx(mode, fn) {
     try { const t = db.transaction('entries', mode); fn(t.objectStore('entries')); t.oncomplete = () => res(); t.onerror = () => res(); } catch (e) { res(); }
   });
 }
-const clean = e => ({id: e.id, type: e.type || 'expense', currency: e.currency || 'BDT', amount: Number(e.amount), category: e.category || 'Other', item: e.item || '', note: e.note || '', date: e.date, time: e.time || '', said: e.said || ''});
+const clean = e => ({id: e.id, type: e.type || 'expense', currency: e.currency || cfg.main || 'BDT', amount: Number(e.amount), category: e.category || 'Other', item: e.item || '', note: e.note || '', date: e.date, time: e.time || '', said: e.said || ''});
 const putAll = list => tx('readwrite', s => list.forEach(e => s.put(clean(e))));
 const delAll = list => tx('readwrite', s => list.forEach(e => s.delete(e.id)));
 async function loadAll() {
@@ -346,17 +354,41 @@ async function loadAll() {
 }
 
 // ---------------- numbers ----------------
-const eq = e => Number(e.amount) * (e.currency === 'USD' ? (Number(cfg.rate) || 123) : 1);   // taka-equivalent, for the chart and colours
+// ---- exchange rates (fetched when online, kept for offline use) ----
+let rates = load('tl.rates', null);   // {at, rates: {CODE: units per 1 USD}}
+async function refreshRates(force) {
+  if (!navigator.onLine) return;
+  if (!force && rates && Date.now() - rates.at < 12 * 3600e3) return;
+  try {
+    const r = await fetch('https://open.er-api.com/v6/latest/USD', {cache: 'no-store'});
+    const j = await r.json();
+    if (j && j.rates && j.rates.USD) { rates = {at: Date.now(), rates: j.rates}; save('tl.rates', rates); render(); }
+  } catch (e) {}
+}
+// convert an amount into another currency; null when the rate isn't known yet
+function conv(n, from, to) {
+  if (from === to) return Number(n);
+  const R = rates && rates.rates; if (!R || !R[from] || !R[to]) return null;
+  return Number(n) / R[from] * R[to];
+}
+const eq = e => { const v = conv(e.amount, e.currency || cfg.main, cfg.main); return v == null ? 0 : v; };   // value in the main currency
 function totals(list) {
-  const t = {BDT: {income: 0, expense: 0}, USD: {income: 0, expense: 0}, eqIn: 0, eqOut: 0};
-  for (const e of list) { t[e.currency === 'USD' ? 'USD' : 'BDT'][e.type === 'income' ? 'income' : 'expense'] += Number(e.amount); if (e.type === 'income') t.eqIn += eq(e); else t.eqOut += eq(e); }
+  const t = {by: {}, eqIn: 0, eqOut: 0, missing: new Set()};
+  for (const e of list) {
+    const c = e.currency || cfg.main, k = e.type === 'income' ? 'income' : 'expense';
+    (t.by[c] || (t.by[c] = {income: 0, expense: 0}))[k] += Number(e.amount);
+    const v = conv(e.amount, c, cfg.main); if (v == null) t.missing.add(c); else if (k === 'income') t.eqIn += v; else t.eqOut += v;
+  }
   return t;
 }
+// currencies with an amount for this kind, main currency first, then biggest
+function curs(t, kind) { return Object.keys(t.by).filter(c => t.by[c][kind]).sort((a, b) => (b === cfg.main) - (a === cfg.main) || (conv(t.by[b][kind], b, cfg.main) || 0) - (conv(t.by[a][kind], a, cfg.main) || 0)); }
+const joinMoney = (t, kind) => curs(t, kind).map(c => money(t.by[c][kind], c)).join(' + ');
 function bothLines(t, kind) {
-  const b = t.BDT[kind], u = t.USD[kind];
-  if (b && u) return [money(b, 'BDT'), '+ ' + money(u, 'USD')];
-  if (u) return [money(u, 'USD'), ''];
-  return [money(b, 'BDT'), ''];
+  const cs = curs(t, kind);
+  if (!cs.length) return [money(0, cfg.main), ''];
+  const rest = cs.slice(1).map(c => money(t.by[c][kind], c));
+  return [money(t.by[cs[0]][kind], cs[0]), rest.length ? '+ ' + (rest.length > 3 ? rest.slice(0, 3).join(' + ') + ` + ${rest.length - 3} more` : rest.join(' + ')) : ''];
 }
 function mix(a, b, k) { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join(''); }
 // yellow when spending is well below earnings, turning red as it catches up
@@ -399,7 +431,8 @@ function render() {
   $('inBig').textContent = ib; $('inSub').textContent = is; $('inBig').style.color = 'var(--in)';
   $('legOut').style.background = oc;
   const net = t.eqIn - t.eqOut;
-  $('net').innerHTML = mine.length ? `Left this month: <b style="color:${net >= 0 ? 'var(--in)' : 'var(--bad)'}">${net >= 0 ? '' : '−'}${esc(money(Math.abs(Math.round(net)), 'BDT'))}</b>${t.USD.income || t.USD.expense ? ` <span style="font-size:12px">(dollars at ৳${esc(cfg.rate)})</span>` : ''}` : '';
+  const foreign = Object.keys(t.by).some(c => c !== cfg.main);
+  $('net').innerHTML = mine.length ? `Left this month: <b style="color:${net >= 0 ? 'var(--in)' : 'var(--bad)'}">${net >= 0 ? '' : '−'}${esc(money(Math.abs(Math.round(net)), cfg.main))}</b>${foreign ? ` <span style="font-size:12px">(all converted to ${esc(CURS[cfg.main].name)})</span>` : ''}` : '';
   drawChart(mine, oc);
   drawCal(mine);
   $('catKind').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === catKind));
@@ -434,8 +467,8 @@ function drawChart(mine, oc) {
   for (let d = 1; d <= days; d++) { inc[d] += inc[d - 1]; out[d] += out[d - 1]; }
   chartData = {days, upto, inc, out, oc};
   paintChart();
-  const hasUsd = mine.some(e => e.currency === 'USD');
-  $('figNote').textContent = mine.length ? `Running totals in taka${hasUsd ? ` · dollars counted at ৳${cfg.rate}` : ''} · tap the chart to open a day` : '';
+  const tt = totals(mine), foreign = Object.keys(tt.by).some(c => c !== cfg.main);
+  $('figNote').textContent = !mine.length ? '' : tt.missing.size ? `Running totals in ${CURS[cfg.main].name} · ${[...tt.missing].join(', ')} not counted until the app is online once` : `Running totals in ${CURS[cfg.main].name}${foreign ? ' · other currencies converted at today\'s rates' : ''} · tap the chart to open a day`;
 }
 function paintChart() {
   const s = $('chart'); if (!chartData) return;
@@ -449,7 +482,7 @@ function paintChart() {
   const ticks = [1, Math.ceil(days / 2), days].map(d => `<text x="${x(d)}" y="${H - 4}" fill="#8ea79e" font-size="11" text-anchor="${d === 1 ? 'start' : d === days ? 'end' : 'middle'}">${d}</text>`).join('');
   const lab = v => v >= 1e5 ? (v / 1e5).toFixed(1).replace(/\.0$/, '') + 'L' : v >= 1e3 ? Math.round(v / 1e3) + 'k' : Math.round(v);
   s.innerHTML = `<defs><linearGradient id="gi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34e7a6" stop-opacity=".22"/><stop offset="1" stop-color="#34e7a6" stop-opacity="0"/></linearGradient></defs>
-    ${grid}<text x="${W - R}" y="${y(max) - 3}" fill="#8ea79e" font-size="11" text-anchor="end">৳${lab(max)}</text>
+    ${grid}<text x="${W - R}" y="${y(max) - 3}" fill="#8ea79e" font-size="11" text-anchor="end">${esc(CURS[cfg.main].sym.length > 2 ? '' : CURS[cfg.main].sym)}${lab(max)}</text>
     <path d="${area(inc)}" fill="url(#gi)"/>
     <path d="${path(inc)}" fill="none" stroke="#34e7a6" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
     <path d="${path(out)}" fill="none" stroke="${oc}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
@@ -476,11 +509,11 @@ function drawCal(mine) {
 let catKind = 'expense';
 function catRows(list, kind, opts) {
   const by = {};
-  for (const e of list) if ((e.type || 'expense') === kind) { const c = by[e.category] || (by[e.category] = {eq: 0, BDT: 0, USD: 0, n: 0}); c.eq += eq(e); c[e.currency === 'USD' ? 'USD' : 'BDT'] += Number(e.amount); c.n++; }
+  for (const e of list) if ((e.type || 'expense') === kind) { const c = by[e.category] || (by[e.category] = {eq: 0, cur: {}, n: 0}); c.eq += eq(e); const k = e.currency || cfg.main; c.cur[k] = (c.cur[k] || 0) + Number(e.amount); c.n++; }
   const rows = Object.entries(by).sort((a, b) => b[1].eq - a[1].eq);
   const total = rows.reduce((s, [, v]) => s + v.eq, 0) || 1, color = kind === 'income' ? 'var(--in)' : (opts && opts.color) || 'var(--out)';
   return rows.map(([c, v]) => {
-    const amt = ['BDT', 'USD'].filter(k => v[k]).map(k => money(v[k], k)).join(' + ');
+    const amt = Object.keys(v.cur).sort((a, b) => (b === cfg.main) - (a === cfg.main)).map(k => money(v.cur[k], k)).join(' + ');
     return `<button class="cr" data-cat="${esc(c)}" data-kind="${kind}"><span class="n">${esc(c)}<span class="p">${v.n} ${v.n === 1 ? 'entry' : 'entries'}</span></span><span class="v">${esc(amt)}<span class="p">${Math.round(v.eq / total * 100)}%</span></span><span class="tr"><i style="width:${Math.max(3, v.eq / total * 100)}%;background:${color}"></i></span></button>`;
   }).join('');
 }
@@ -493,9 +526,9 @@ function renderCat() {
   const when = scope.length === 10 ? new Date(scope + 'T00:00').toLocaleDateString('en-GB', {day: 'numeric', month: 'long'}) : MONTHS[+scope.slice(5, 7) - 1] + ' ' + scope.slice(0, 4);
   $('catTitle').textContent = `${cat} · ${when}`;
   const t = totals(list), k = kind === 'income' ? 'income' : 'expense';
-  const amt = ['BDT', 'USD'].filter(c => t[c][k]).map(c => esc(money(t[c][k], c))).join(' + ');
+  const amt = esc(joinMoney(t, k));
   const col = kind === 'income' ? 'var(--in)' : 'var(--out)';
-  const avg = list.length ? ['BDT', 'USD'].filter(c => t[c][k]).map(c => esc(money(Math.round(t[c][k] / list.filter(e => e.currency === c).length), c))).join(' + ') : '–';
+  const avg = list.length ? curs(t, k).map(c => esc(money(Math.round(t.by[c][k] / list.filter(e => e.currency === c).length), c))).join(' + ') : '–';
   const big = list.length ? list.reduce((a, e) => eq(e) > eq(a) ? e : a) : null;
   $('catSum').innerHTML = '';
   let html = `<div class="stats3"><div><span>${kind === 'income' ? 'Earned' : 'Spent'}</span><b style="color:${col}">${amt || '0'}</b></div><div><span>Entries</span><b>${list.length}</b></div><div><span>Average</span><b>${avg}</b></div></div>`;
@@ -520,7 +553,7 @@ function renderDay() {
   $('dayTitle').textContent = x.toLocaleDateString('en-GB', {weekday: 'long', day: 'numeric', month: 'long'});
   const t = totals(list);
   const parts = [];
-  const join = kind => ['BDT', 'USD'].filter(c => t[c][kind]).map(c => esc(money(t[c][kind], c))).join(' + ');
+  const join = kind => esc(joinMoney(t, kind));
   if (join('expense')) parts.push(`<span style="color:var(--out)">Spent ${join('expense')}</span>`);
   if (join('income')) parts.push(`<span style="color:var(--in)">Earned ${join('income')}</span>`);
   $('daySum').innerHTML = parts.join('') || '<span style="color:var(--mut)">Nothing logged on this day.</span>';
@@ -540,11 +573,11 @@ function closeAll() { document.querySelectorAll('.sheet.open').forEach(x => x.cl
 let editing = null, newDate = null;
 const segVal = id => $(id).querySelector('button.on')?.dataset.v;
 const setSeg = (id, v) => $(id).querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
-['eType', 'eCur'].forEach(id => $(id).addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) setSeg(id, b.dataset.v); }));
+['eType'].forEach(id => $(id).addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) setSeg(id, b.dataset.v); }));
 function openEditor(e, date) {
   editing = e || null; newDate = date || ymd(new Date());
   $('eTitle').textContent = e ? 'Edit entry' : 'New entry';
-  setSeg('eType', e ? e.type : 'expense'); setSeg('eCur', e ? e.currency : 'BDT');
+  setSeg('eType', e ? e.type : 'expense'); fillCurSelect($('eCur'), e ? e.currency : cfg.main);
   $('eAmt').value = e ? e.amount : ''; $('eDate').value = e ? e.date : newDate;
   $('eItem').value = e ? e.item : ''; $('eCat').value = e ? e.category : ''; $('eNote').value = e ? (e.note || '') : '';
   $('eDel').hidden = !e;
@@ -554,7 +587,7 @@ function openEditor(e, date) {
 async function saveEditor() {
   const amt = parseFloat($('eAmt').value);
   if (!(amt > 0)) { $('eAmt').focus(); return; }
-  const type = segVal('eType'), currency = segVal('eCur');
+  const type = segVal('eType'), currency = $('eCur').value;
   const item = $('eItem').value.trim();
   let cat = $('eCat').value.trim() || (type === 'income' ? P.categorizeIncome(item) : P.categorize(item, rules, allCats()));
   const vals = {type, currency, amount: amt, date: $('eDate').value || newDate, item: item || cat, category: cat, note: $('eNote').value.trim()};
@@ -581,7 +614,7 @@ async function restoreList(list) { const have = new Set(entries.map(e => e.id));
 async function addParsed(r, text) {
   const fx = fixes[P.normalize(r.item || '')]; if (fx) r = Object.assign({}, r, {item: fx});
   const now = new Date(), d = new Date(now); d.setDate(d.getDate() + (r.dayOffset || 0));
-  const e = {id: newId(), type: r.type || 'expense', currency: r.currency || 'BDT', amount: r.amount, category: r.category, item: r.item, note: r.note || '', date: ymd(d), time: pad(now.getHours()) + ':' + pad(now.getMinutes()), said: String(text || '').trim()};
+  const e = {id: newId(), type: r.type || 'expense', currency: r.currency || cfg.main, amount: r.amount, category: r.category, item: r.item, note: r.note || '', date: ymd(d), time: pad(now.getHours()) + ':' + pad(now.getMinutes()), said: String(text || '').trim()};
   entries.push(e); lastAdded = e.id; await putAll([e]);
   view = {y: d.getFullYear(), m: d.getMonth()}; render();
   return e;
@@ -614,8 +647,8 @@ const undoStack = [];
 const out = (text, ok = true, expectReply = false) => ({text, ok, expectReply});
 const entriesWord = n => n === 1 ? '1 entry' : n + ' entries';
 function moneyPhrase(t, kind) {
-  const parts = []; if (t.BDT[kind]) parts.push(spoken(t.BDT[kind], 'BDT')); if (t.USD[kind]) parts.push(spoken(t.USD[kind], 'USD'));
-  return parts.join(' and ') || 'nothing';
+  const parts = curs(t, kind).map(c => spoken(t.by[c][kind], c));
+  return parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : (parts[0] || 'nothing');
 }
 function findTarget(it) {
   if (it.scope === 'last') return byLogged(entries)[0];
@@ -631,7 +664,7 @@ function editOn(e, it) {
   return out(pick([`Done${S()}. It's now ${desc(e)}, ${kindTxt}, under ${e.category}.`, `Corrected${S()}. ${cap(desc(e))}, under ${e.category}.`]));
 }
 async function handle(text) {
-  const it = C.interpret(text, {pending: !!pending, awaiting: !!awaiting, rules, categories: allCats()});
+  const it = C.interpret(text, {pending: !!pending, awaiting: !!awaiting, rules, categories: allCats(), currency: cfg.main});
   if (it.type !== 'confirm' && it.type !== 'cancel') pending = null;
   const asked = awaiting; if (it.type !== 'answer') awaiting = null;
   switch (it.type) {
@@ -681,14 +714,14 @@ async function handle(text) {
       if (asked.field === 'item') ch.item = cap(ans);
       else if (asked.field === 'note') ch.note = cap(ans);
       else if (asked.field === 'category') { const k = allCats().find(c => P.normalize(c) === P.normalize(ans)) || (P.categorize(ans, rules, allCats()) !== 'Other' ? P.categorize(ans, rules, allCats()) : ans.replace(/\b[a-z]/g, c => c.toUpperCase())); ch.category = k; ch.itemHint = cap(ans); }
-      else if (asked.field === 'amount') { const r = P.parse(ans + (/\b(dollars?|usd|taka|tk)\b/i.test(ans) ? '' : ' tk')); if (!r.ok) { awaiting = asked; return out(`I didn't catch the amount${S()}. Once more?`, false, true); } ch.amount = r.amount; if (/\b(dollars?|usd|taka|tk)\b/i.test(ans)) ch.currency = r.currency; }
+      else if (asked.field === 'amount') { const r = P.parse(ans + ' tk'); if (!r.ok) { awaiting = asked; return out(`I didn't catch the amount${S()}. Once more?`, false, true); } ch.amount = r.amount; if (P.currencyIn(ans)) ch.currency = P.currencyIn(ans); }
       else if (asked.field === 'date') { if (/yesterday/i.test(ans)) ch.dayOffset = -1; else if (/today/i.test(ans)) ch.dayOffset = 0; else { awaiting = asked; return out(`Today or yesterday${S()}?`, false, true); } }
       else {
         const sub = it.sub || {};
-        const amt = /^\s*[\d.,]+\s*(k|lakh|thousand|tk|taka|dollars?|usd)?\s*$/i.test(ans) ? P.parse(ans) : null;
+        const amt = /^\s*[\d.,]+\s*(k|lakh|thousand)?\s*$/i.test(ans) || (/^\s*[\d.,]/.test(ans) && P.currencyIn(ans)) ? P.parse(ans, {defaultCurrency: cfg.main}) : null;
         const known = allCats().find(c => P.normalize(c) === P.normalize(ans));
         if (sub.type === 'edit') Object.assign(ch, sub.changes);
-        else if (amt && amt.ok) { ch.amount = amt.amount; if (/[a-z]/i.test(ans)) ch.currency = amt.currency; }
+        else if (amt && amt.ok) { ch.amount = amt.amount; if (P.currencyIn(ans)) ch.currency = amt.currency; }
         else if (known) ch.category = known;
         else if (/^(yesterday|today)$/i.test(ans)) ch.dayOffset = /yesterday/i.test(ans) ? -1 : 0;
         else if (P.categorize(ans, rules, allCats()) !== 'Other') { ch.category = P.categorize(ans, rules, allCats()); ch.item = cap(ans); }
@@ -711,7 +744,7 @@ async function handle(text) {
       const label = (it.category ? ' on ' + it.category : (it.words && it.words.length ? ' on ' + it.words.join(' ') : '')) + ' ' + it.time.label;
       const t = totals(list);
       if (it.what === 'net' || it.kind === 'net') {
-        const lines = ['BDT', 'USD'].filter(c => t[c].income || t[c].expense).map(c => { const n = t[c].income - t[c].expense; return `${n >= 0 ? 'up' : 'down'} ${spoken(Math.abs(n), c)}`; });
+        const lines = Object.keys(t.by).map(c => { const n = t.by[c].income - t.by[c].expense; return `${n >= 0 ? 'up' : 'down'} ${spoken(Math.abs(n), c)}`; });
         return out(lines.length ? `${cap(it.time.label)} you're ${lines.join(', and ')}${S()}. You earned ${moneyPhrase(t, 'income')} and spent ${moneyPhrase(t, 'expense')}.` : `Nothing recorded ${it.time.label}${S()}.`);
       }
       const kind = it.kind === 'income' ? 'income' : 'expense';
@@ -721,7 +754,7 @@ async function handle(text) {
       if (it.what === 'biggest') { const b = list.reduce((a, e) => eq(e) > eq(a) ? e : a); return out(`Your largest ${kind === 'income' ? 'earning' : 'expense'}${label} was ${desc(b)}, on ${new Date(b.date + 'T00:00').toLocaleDateString('en-GB', {day: 'numeric', month: 'long'})}.`); }
       if (it.what === 'breakdown') {
         const by = {}; list.forEach(e => by[e.category] = (by[e.category] || 0) + eq(e));
-        const top = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([c, v]) => `${c} ${spoken(Math.round(v), 'BDT')}`).join(', ');
+        const top = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([c, v]) => `${c} ${spoken(Math.round(v), cfg.main)}`).join(', ');
         return out(`${cap(it.time.label)}${S()}, ${kind === 'income' ? 'you earned' : 'you spent'} ${moneyPhrase(totals(list), kind)}. ${top}.`);
       }
       return out(`You've ${kind === 'income' ? 'earned' : 'spent'} ${moneyPhrase(totals(list), kind)}${label}${S()}, across ${entriesWord(list.length)}.`);
@@ -772,7 +805,7 @@ function hfShow(title, text, on) { $('hf').classList.add('show'); $('hfRing').cl
 function hfHide() { $('hf').classList.remove('show'); $('hfRing').classList.remove('on'); clearTimeout(hfTimer); if (rec) try { rec.abort(); } catch (e) {} }
 function bestGuess(r) {
   const alts = Array.from({length: r.length}, (_, i) => r[i].transcript).filter(Boolean);
-  for (const a of alts) if (C.interpret(a, {pending: !!pending, awaiting: !!awaiting, rules, categories: allCats()}).type !== 'unknown') return a;
+  for (const a of alts) if (C.interpret(a, {pending: !!pending, awaiting: !!awaiting, rules, categories: allCats(), currency: cfg.main}).type !== 'unknown') return a;
   return alts[0];
 }
 function listen(isRetry) {
@@ -814,7 +847,7 @@ $('hfClose').onclick = hfHide;
 $('say').addEventListener('focus', hush);
 $('say').addEventListener('input', () => {
   const v = $('say').value.trim(); if (!v) { $('prev').innerHTML = ''; return; }
-  const it = C.interpret(v, {pending: !!pending, awaiting: !!awaiting, rules, categories: allCats()});
+  const it = C.interpret(v, {pending: !!pending, awaiting: !!awaiting, rules, categories: allCats(), currency: cfg.main});
   const labels = {delete: 'Delete', edit: 'Change an entry', query: 'Question', rule: 'New rule', undo: 'Undo', help: 'Help', confirm: 'Yes', cancel: 'No', ask: 'Change an entry', answer: 'Answer'};
   $('prev').innerHTML = it.type === 'add' ? `<b>${it.parsed.type === 'income' ? '+' : '−'}${esc(money(it.parsed.amount, it.parsed.currency))}</b> · ${esc(it.parsed.category)} · ${esc(it.parsed.item)}` : `<b>${esc(labels[it.type] || 'Hmm')}</b> — tap send`;
 });
@@ -841,13 +874,24 @@ $('scrim').onclick = closeAll;
 $('gear').onclick = () => openSheet('setup');
 $('sClose').onclick = () => closeSheet('setup');
 // settings
-$('talk').checked = cfg.talk; $('addr').value = cfg.addr; $('voiceSel').value = cfg.voice; $('hearSel').value = cfg.hear; $('rate').value = cfg.rate;
+$('talk').checked = cfg.talk; $('addr').value = cfg.addr; $('voiceSel').value = cfg.voice; $('hearSel').value = cfg.hear; 
 const saveCfg = () => save('tl.cfg', cfg);
 $('talk').onchange = () => { cfg.talk = $('talk').checked; saveCfg(); };
 $('addr').onchange = () => { cfg.addr = $('addr').value.trim(); saveCfg(); };
 $('voiceSel').onchange = () => { cfg.voice = $('voiceSel').value; saveCfg(); reply(`Voice changed${S()}. How do I sound?`, true); };
 $('hearSel').onchange = () => { cfg.hear = $('hearSel').value; saveCfg(); };
-$('rate').onchange = () => { const r = parseFloat($('rate').value); if (r > 0) { cfg.rate = r; saveCfg(); render(); } };
+function fillCurSelect(sel, value) {
+  const used = new Set(entries.map(e => e.currency)); used.add(cfg.main); used.add(value);
+  const all = P.CURRENCIES, top = all.filter(c => used.has(c.code)), rest = all.filter(c => !used.has(c.code));
+  const opt = c => `<option value="${c.code}">${esc(c.sym)} ${esc(c.name)} (${c.code})</option>`;
+  sel.innerHTML = (top.length ? `<optgroup label="Yours">${top.map(opt).join('')}</optgroup>` : '') + `<optgroup label="All currencies">${rest.map(opt).join('')}</optgroup>`;
+  sel.value = value;
+}
+function showRates() {
+  $('rateMsg').textContent = rates ? `Exchange rates updated ${new Date(rates.at).toLocaleString('en-GB', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})} · 1 US dollar = ${money(Math.round((rates.rates[cfg.main] || 0) * 100) / 100, cfg.main)}` : 'Exchange rates load the first time the app is online.';
+}
+$('mainCur').onchange = () => { cfg.main = $('mainCur').value; saveCfg(); showRates(); localHints(); render(); reply(`Main currency set to ${CURS[cfg.main].name}${S()}.`, true); };
+$('gear').addEventListener('click', () => { fillCurSelect($('mainCur'), cfg.main); showRates(); });
 $('addRule').onclick = () => { const k = $('rKw').value.trim().toLowerCase(), c = $('rCat').value.trim(); if (!k || !c) return; rules[k] = c; $('rKw').value = $('rCat').value = ''; persistSmall(); render(); };
 $('rules').addEventListener('click', ev => { const k = ev.target.dataset.rule; if (k) { delete rules[k]; persistSmall(); render(); } });
 function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
@@ -892,7 +936,14 @@ if ('serviceWorker' in navigator) {
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) hfHide(); });
 
-loadAll().then(render);
+function localHints() {   // examples in the person's own currency
+  const c = CURS[cfg.main] || CURS.BDT, n = c.many;
+  $('say').placeholder = `Type: spent 200 ${n} on lunch…`;
+  if ($('bot').classList.contains('idle')) $('bot').innerHTML = `Tap to speak<small>"spent 500 ${esc(n)} on lunch" · "earned 200 dollars from a client"</small>`;
+  $('hfHint').textContent = `"500 ${n} on lunch" · "earned 200 dollars from a client" · "how much this month?"`;
+}
+loadAll().then(() => { localHints(); render(); refreshRates(); });
+window.addEventListener('online', () => refreshRates());
 }
 </script>
 </body>

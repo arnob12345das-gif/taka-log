@@ -48,7 +48,7 @@
   }
 
   function contentWords(t, extraStop) {
-    return t.split(' ').filter(w => w && !STOP.has(w) && !(extraStop && extraStop.has(w)) && !/^\d/.test(w));
+    return t.split(' ').filter(w => w && !/^cur[a-z]{3}$/.test(w) && !STOP.has(w) && !(extraStop && extraStop.has(w)) && !/^\d/.test(w));
   }
 
   // Score entries against a spoken description ("the expressway one", "the 80 taka entry")
@@ -142,7 +142,7 @@
       const tf = timeFilter(t, ctx.now) || { label: 'this month', test: d => d.startsWith(ymd(ctx.now || new Date()).slice(0, 7)) };
       const cat = categoryIn(t, ctx);
       const kind = /\b(profit|net|balance|left over|leftover|saved|savings|save|difference)\b/.test(t) ? 'net' : /\b(earn|earned|earning|earnings|income|made|make|received|receive|revenue|got paid)\b/.test(t) ? 'income' : 'expense';
-      const cur = /\b(dollar|dollars|usd)\b/.test(t) ? 'USD' : /\b(taka|tk|bdt)\b/.test(t) ? 'BDT' : null;
+      const cm = t.match(/\bcur([a-z]{3})\b/); const cur = cm ? cm[1].toUpperCase() : null;
       const tag = q => Object.assign(q, { kind, cur });
       if (/\b(biggest|largest|highest|most expensive|top)\b/.test(t)) return tag({ type: 'query', what: 'biggest', time: tf, category: cat });
       if (/\b(break ?down|by category|categories|summary|summarize|where did my money go)\b/.test(t)) return tag({ type: 'query', what: 'breakdown', time: tf });
@@ -164,8 +164,7 @@
       const field = (t.split(/\b(?:to|be|as)\s/)[0].match(/\b(item|name|description|title|note|notes|amount|price|cost|category)\b/) || [])[1];
       const toVal = (t.match(/\b(?:to|be|as)\s+(.+)$/) || [])[1];
       const tp = (toPart || '').replace(/^(?:in|an?|the)\s+/, '').trim();
-      if (/^(dollars?|usd|us dollars?)$/.test(tp)) changes.currency = 'USD';
-      else if (/^(taka|tk|bdt)$/.test(tp)) changes.currency = 'BDT';
+      if (/^cur[a-z]{3}$/.test(tp)) changes.currency = tp.slice(3).toUpperCase();
       else if (/^(income|earnings?|money (?:in|coming in)|payment received)$/.test(tp)) changes.type = 'income';
       else if (/^(expense|expenses|expenditure|spending|cost)$/.test(tp)) changes.type = 'expense';
       if (changes.currency || changes.type) { toPart = ''; }
@@ -175,7 +174,7 @@
       if (/\byesterday\b/.test(toPart || t)) changes.dayOffset = -1; else if (/\btoday\b/.test(toPart)) changes.dayOffset = 0;
       if (!changes.item) {
         const amt = /\d|\b(hundred|thousand|lakh|k)\b/.test(toPart) ? P.parse(toPart + ' tk') : null;
-        if (amt && amt.ok) { changes.amount = amt.amount; if (/\b(dollars?|usd|bucks|taka|tk|bdt)\b/.test(toPart)) changes.currency = amt.currency; }
+        if (amt && amt.ok) { changes.amount = amt.amount; if (/\bcur[a-z]{3}\b/.test(toPart)) changes.currency = amt.currency; }
         const kwCat = toPart && /\b(under|category|in|as|into|to)\b/.test(t) ? P.categorize(toPart, ctx.rules, ctx.categories) : 'Other';
         const cat = categoryIn(toPart, ctx) || (kwCat !== 'Other' ? kwCat : null) || ((toPart.match(/\b(?:under|category)\s+([a-z][a-z &\-]*)$/) || [])[1] ? (toPart.match(/\b(?:under|category)\s+([a-z][a-z &\-]*)$/))[1].replace(/\b[a-z]/g, c => c.toUpperCase()) : null);
         if (cat && !(amt && amt.ok && !/\b(under|category|as|into|move|put|switch)\b/.test(t))) changes.category = cat;
@@ -213,7 +212,7 @@
     let noteText = null, rawMain = raw;
     const nm = String(raw).match(/^(.*?)[,.;]?\s+\b(?:note|notes|remark|details?|specifically|which (?:is|was) for)\b\s*(?:is|:|-)?\s*(.+)$/i);
     if (nm && P.parse(nm[1]).ok) { rawMain = nm[1]; noteText = nm[2].trim(); }
-    const r = P.parse(rawMain, { rules: ctx.rules, categories: ctx.categories });
+    const r = P.parse(rawMain, { rules: ctx.rules, categories: ctx.categories, defaultCurrency: ctx.currency });
     if (r.ok && noteText) r.note = noteText.charAt(0).toUpperCase() + noteText.slice(1);
     if (r.ok && !isQuestion) return { type: 'add', parsed: r };
     return { type: 'unknown' };
