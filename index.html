@@ -154,8 +154,13 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .send{width:46px;height:46px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--acc);color:#04120d}
 .send:active{transform:scale(.92)}
 /* sheets */
-.scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .3s;z-index:8}
+.scrim{touch-action:none;position:fixed;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .3s;z-index:8}
 .scrim.show{opacity:1;pointer-events:auto}
+html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
+.sheet{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+[hidden]{display:none!important}
+.catnew{display:flex;gap:8px;margin-top:8px}.catnew[hidden]{display:none}.catnew .btn{flex:0 0 auto;padding:0 16px}
+select{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%239fb3ab' stroke-width='2'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 16px center;padding-right:40px}
 .sheet{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;max-height:90dvh;overflow:auto;background:#0e1a16;border:1px solid var(--line);border-bottom:0;border-radius:24px 24px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom));transform:translateY(105%);visibility:hidden;transition:transform .38s var(--ease),visibility .38s;z-index:9}
 .sheet.open{transform:none;visibility:visible}
 .sheet.front{z-index:11}
@@ -303,7 +308,8 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
   <label for="eCur">Currency</label><select id="eCur"></select>
   <div class="row"><div><label for="eAmt">Amount</label><input id="eAmt" type="number" inputmode="decimal" step="any"></div><div><label for="eDate">Date</label><input id="eDate" type="date"></div></div>
   <label for="eItem">What for</label><input id="eItem" placeholder="e.g. Expressway toll">
-  <div id="eCatWrap"><label for="eCat">Category</label><input id="eCat" list="catList"></div>
+  <div id="eCatWrap"><label for="eCatSel">Category</label><select id="eCatSel"></select>
+    <div class="catnew" id="eCatNew" hidden><input id="eCatTxt" placeholder="New category name" maxlength="40" autocomplete="off"><button type="button" class="btn sec" id="eCatX">Cancel</button></div></div>
   <label class="chk small" id="eOpenWrap" hidden><input type="checkbox" id="eOpen"> Saved before I started using the app (doesn't come out of this month)</label>
   <label for="eNote">Note</label><input id="eNote" placeholder="Optional details">
   <div class="row" style="margin-top:18px"><button class="btn pri" id="eSave">Save</button><button class="btn dng" id="eDel">Delete</button><button class="btn sec" id="eClose">Close</button></div>
@@ -311,7 +317,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 
 <!-- settings -->
 <div class="sheet" id="setup" role="dialog" aria-label="Settings">
-  <div class="grab"></div><h3>Settings <span class="ver">version 26</span></h3>
+  <div class="grab"></div><h3>Settings <span class="ver">version 27</span></h3>
   <label class="chk"><input type="checkbox" id="talk"> Speak replies out loud</label>
   <div class="row"><div><label for="addr">It calls you</label><input id="addr" placeholder="e.g. sir, or your name"></div><div><label for="voiceSel">Its voice</label><select id="voiceSel"><option value="en-GB">British</option><option value="en-IN">Indian</option><option value="en-US">American</option></select></div></div>
   <label for="hearSel">Your accent (helps it hear you)</label>
@@ -319,7 +325,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
   <label for="mainCur">Main currency (used when you don't name one)</label><select id="mainCur"></select>
   <div class="msg" id="rateMsg" style="margin-top:6px"></div>
   <label>Your word → category rules</label>
-  <div class="row"><input id="rKw" placeholder="word, e.g. steering"><input id="rCat" placeholder="category" list="catList"></div>
+  <div class="row"><input id="rKw" placeholder="word, e.g. steering"><input id="rCat" placeholder="category" list="catOpts"></div>
   <button class="btn sec" id="addRule" style="width:100%;margin-top:8px">Add rule</button>
   <div class="rules" id="rules"></div>
   <label>Your data stays on this phone. Keep a backup.</label>
@@ -336,7 +342,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
   <p id="hfHint">"500 taka on lunch" · "earned 200 dollars from a client" · "how much this month?"</p>
   <button id="hfClose">Close</button>
 </div>
-<datalist id="catList"></datalist>
+<datalist id="catOpts"></datalist>
 <div id="toast"><span id="toastMsg"></span><button id="undo">Undo</button></div>
 
 <script src="parser.js"></script>
@@ -469,7 +475,28 @@ let lastAdded = null, listLimit = 25;
 const monthKey = () => view.y + '-' + pad(view.m + 1);
 const newestFirst = list => list.slice().sort((a, b) => (b.date + b.time + b.id).localeCompare(a.date + a.time + a.id));
 const byLogged = list => list.slice().sort((a, b) => b.id.length - a.id.length || b.id.localeCompare(a.id));
-function allCats() { return [...new Set(P.CATEGORIES.concat(P.INCOME_CATEGORIES, Object.values(rules), entries.map(e => e.category)))]; }
+let myCats = (() => { try { return Object.assign({expense: [], income: []}, JSON.parse(localStorage.getItem('tl.cats') || '{}')); } catch (e) { return {expense: [], income: []}; } })();
+function allCats() { return [...new Set(P.CATEGORIES.concat(P.INCOME_CATEGORIES, Object.values(rules), myCats.expense, myCats.income, entries.map(e => e.category)))]; }
+function catsFor(type) {   // the categories offered in the editor for spending or earning
+  const inc = type === 'income', base = inc ? P.INCOME_CATEGORIES : P.CATEGORIES;
+  const extra = (inc ? myCats.income : myCats.expense.concat(Object.values(rules))).concat(entries.filter(e => (e.type === 'income') === inc && !isSav(e)).map(e => e.category));
+  const seen = new Set(base.map(c => c.toLowerCase())), more = [];
+  for (const c of extra) { if (c && c !== 'Savings' && !seen.has(c.toLowerCase())) { seen.add(c.toLowerCase()); more.push(c); } }
+  return base.concat(more.sort((a, b) => a.localeCompare(b)));
+}
+function fillCatSel(type, cur) {
+  const list = catsFor(type), sel = $('eCatSel');
+  if (cur && !list.some(c => c.toLowerCase() === cur.toLowerCase())) list.unshift(cur);
+  sel.innerHTML = (editing ? '' : '<option value="">Choose for me (from the item)</option>') + list.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('') + '<option value="__new">+ Add a new category…</option>';
+  const m = cur && list.find(c => c.toLowerCase() === cur.toLowerCase());
+  sel.value = m || (editing ? list[0] : '');
+  $('eCatNew').hidden = true; $('eCatTxt').value = '';
+}
+function catValue() { return $('eCatSel').value === '__new' ? $('eCatTxt').value.trim().replace(/\s+/g, ' ') : $('eCatSel').value; }
+function rememberCat(type, c) {
+  if (!c || c === 'Savings' || catsFor(type).some(x => x.toLowerCase() === c.toLowerCase())) return;
+  const k = type === 'income' ? 'income' : 'expense'; myCats[k].push(c); try { localStorage.setItem('tl.cats', JSON.stringify(myCats)); } catch (e) {}
+}
 const kindWord = e => e.type === 'income' ? 'earned' : e.type === 'save' ? (e.opening ? 'already in savings' : 'put into savings') : e.type === 'withdraw' ? 'taken out of savings' : 'spent';
 const desc = e => { const plain = !e.item || P.normalize(e.item) === P.normalize(e.category) || /^(other|other income|expense)$/i.test(e.item); return plain ? spoken(e.amount, e.currency) : `${spoken(e.amount, e.currency)} for ${e.item}`; };
 
@@ -519,7 +546,7 @@ function render() {
   if (!rec.length) html = `<div class="empty">Nothing this month yet.<br>Tap the mic and say "spent 200 taka on lunch".</div>`;
   if (rec.length > listLimit) html += `<button class="more" id="moreBtn">Show more (${rec.length - listLimit})</button>`;
   $('list').innerHTML = html;
-  $('catList').innerHTML = allCats().map(c => `<option value="${esc(c)}">`).join('');
+  $('catOpts').innerHTML = allCats().filter(c => c !== 'Savings').map(c => `<option value="${esc(c)}">`).join('');
   $('rules').innerHTML = Object.entries(rules).map(([k, c]) => `<div><span>${esc(k)} → <b>${esc(c)}</b></span><button data-rule="${esc(k)}">Remove</button></div>`).join('');
   if ($('daySheet').classList.contains('open')) renderDay();
   if ($('catSheet').classList.contains('open')) renderCat();
@@ -689,22 +716,25 @@ function renderDay() {
 const shiftDay = n => { const d = new Date(dayOpen + 'T00:00'); d.setDate(d.getDate() + n); dayOpen = ymd(d); renderDay(); };
 
 // ---------------- sheets ----------------
-function openSheet(id) { $('toast').classList.remove('show'); $(id).classList.add('open'); $('scrim').classList.add('show'); }
-function closeSheet(id) { $(id).classList.remove('open'); if (!document.querySelector('.sheet.open')) $('scrim').classList.remove('show'); }
-function closeAll() { document.querySelectorAll('.sheet.open').forEach(x => x.classList.remove('open')); $('scrim').classList.remove('show'); }
+function openSheet(id) { $('toast').classList.remove('show'); $(id).classList.add('open'); $(id).scrollTop = 0; $('scrim').classList.add('show'); document.documentElement.classList.add('lock'); }
+function closeSheet(id) { $(id).classList.remove('open'); if (!document.querySelector('.sheet.open')) { $('scrim').classList.remove('show'); document.documentElement.classList.remove('lock'); } }
+function closeAll() { document.querySelectorAll('.sheet.open').forEach(x => x.classList.remove('open')); $('scrim').classList.remove('show'); document.documentElement.classList.remove('lock'); }
 
 // ---------------- editor (tap an entry) ----------------
 let editing = null, newDate = null;
 const segVal = id => $(id).querySelector('button.on')?.dataset.v;
 const setSeg = (id, v) => $(id).querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
-const syncType = () => { const v = segVal('eType'), sv = v === 'save' || v === 'withdraw'; $('eCatWrap').hidden = sv; $('eOpenWrap').hidden = v !== 'save'; $('eItem').placeholder = sv ? 'e.g. Emergency fund, trip (optional)' : 'e.g. Expressway toll'; };
+let lastType = null;
+const syncType = () => { const v = segVal('eType'), sv = v === 'save' || v === 'withdraw';
+  if (!sv && v !== lastType) { const keep = catValue(); fillCatSel(v, keep && keep !== '__new' && catsFor(v).includes(keep) ? keep : (editing && editing.type === v ? editing.category : '')); }
+  lastType = v; $('eCatWrap').hidden = sv; $('eOpenWrap').hidden = v !== 'save'; $('eItem').placeholder = sv ? 'e.g. Emergency fund, trip (optional)' : 'e.g. Expressway toll'; };
 ['eType'].forEach(id => $(id).addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { setSeg(id, b.dataset.v); syncType(); } }));
 function openEditor(e, date, type) {
   editing = e || null; newDate = date || ymd(new Date());
   $('eTitle').textContent = e ? 'Edit entry' : type === 'save' ? 'Add to savings' : type === 'withdraw' ? 'Take out of savings' : 'New entry';
-  setSeg('eType', e ? e.type : (type || 'expense')); $('eOpen').checked = !!(e && e.opening); syncType(); fillCurSelect($('eCur'), e ? e.currency : cfg.main);
+  setSeg('eType', e ? e.type : (type || 'expense')); $('eOpen').checked = !!(e && e.opening); lastType = null; fillCatSel(e && !isSav(e) ? e.type : 'expense', e && !isSav(e) ? e.category : ''); syncType(); fillCurSelect($('eCur'), e ? e.currency : cfg.main);
   $('eAmt').value = e ? e.amount : ''; $('eDate').value = e ? e.date : newDate;
-  $('eItem').value = e ? e.item : ''; $('eCat').value = e ? e.category : ''; $('eNote').value = e ? (e.note || '') : '';
+  $('eItem').value = e ? e.item : ''; $('eNote').value = e ? (e.note || '') : '';
   $('eDel').hidden = !e;
   openSheet('edit');
   if (!e) setTimeout(() => $('eAmt').focus(), 350);
@@ -714,7 +744,9 @@ async function saveEditor() {
   if (!(amt > 0)) { $('eAmt').focus(); return; }
   const type = segVal('eType'), currency = $('eCur').value, sv = type === 'save' || type === 'withdraw';
   const item = $('eItem').value.trim();
-  let cat = sv ? 'Savings' : $('eCat').value.trim() || (type === 'income' ? P.categorizeIncome(item) : P.categorize(item, rules, allCats()));
+  if (!sv && $('eCatSel').value === '__new' && !catValue()) { $('eCatTxt').focus(); toast('Type a name for the new category'); return; }
+  let cat = sv ? 'Savings' : catValue() || (type === 'income' ? P.categorizeIncome(item) : P.categorize(item, rules, allCats()));
+  if (!sv) rememberCat(type, cat);
   const vals = {type, currency, amount: amt, date: $('eDate').value || newDate, item: item || (sv ? '' : cat), category: cat, note: $('eNote').value.trim(), opening: type === 'save' && $('eOpen').checked};
   if (editing) {
     const old = Object.assign({}, editing);
@@ -1037,6 +1069,8 @@ $('catKind').addEventListener('click', ev => { const b = ev.target.closest('butt
 $('catClose').onclick = () => closeSheet('catSheet');
 $('tabs').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) setTab(b.dataset.tab, true); });
 window.addEventListener('popstate', () => setTab(location.hash === '#savings' ? 'save' : 'dash', false));
+$('eCatSel').addEventListener('change', () => { const n = $('eCatSel').value === '__new'; $('eCatNew').hidden = !n; if (n) setTimeout(() => $('eCatTxt').focus(), 50); });
+$('eCatX').onclick = () => { $('eCatNew').hidden = true; $('eCatTxt').value = ''; const o = $('eCatSel').options; $('eCatSel').selectedIndex = 0; };
 $('savAdd').onclick = () => openEditor(null, null, 'save');
 $('savTake').onclick = () => openEditor(null, null, 'withdraw');
 $('dayPrev').onclick = () => shiftDay(-1); $('dayNext').onclick = () => shiftDay(1);
