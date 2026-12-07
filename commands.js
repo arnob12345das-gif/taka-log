@@ -6,7 +6,7 @@
   const P = root.ExpenseParser || (typeof require !== 'undefined' ? require('./parser.js') : null);
   const N = s => P.normalize(s);
   const WORDNUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
-  const STOP = new Set(['the', 'a', 'an', 'my', 'entry', 'entries', 'one', 'ones', 'expense', 'expenses', 'item', 'items', 'record', 'records', 'for', 'of', 'on', 'in', 'from', 'that', 'this', 'it', 'please', 'pls', 'hey', 'ok', 'okay', 'can', 'you', 'could', 'would', 'i', 'me', 'just', 'was', 'is', 'to', 'tk', 'taka', 'bdt', 'and', 'with', 'about', 'said', 'say', 'mentioned', 'dollar', 'dollars', 'usd', 'income', 'earning', 'earnings', 'earned', 'received', 'item', 'items', 'name', 'information', 'info', 'details', 'detail', 'description', 'title', 'amount', 'price', 'cost', 'note', 'notes', 'date', 'previous', 'last', 'latest', 'recent', 'entered', 'logged', 'added', 'spent', 'paid', 'all', 'every', 'everything', 'both', 'two', 'three', 'four', 'five', 'these', 'those', 'thing', 'things', 'stuff', 'ones', 'today', 'yesterday', 'month', 'week', 'this', 'entire', 'whole', 'list', 'sheet', 'data', 'under', 'category']);
+  const STOP = new Set(['the', 'a', 'an', 'my', 'entry', 'entries', 'one', 'ones', 'expense', 'expenses', 'item', 'items', 'record', 'records', 'for', 'of', 'on', 'in', 'from', 'that', 'this', 'it', 'please', 'pls', 'hey', 'ok', 'okay', 'can', 'you', 'could', 'would', 'i', 'me', 'just', 'was', 'is', 'to', 'tk', 'taka', 'bdt', 'and', 'with', 'about', 'said', 'say', 'mentioned', 'dollar', 'dollars', 'usd', 'income', 'earning', 'earnings', 'earned', 'received', 'item', 'items', 'name', 'information', 'info', 'details', 'detail', 'description', 'title', 'amount', 'price', 'cost', 'note', 'notes', 'date', 'previous', 'last', 'latest', 'recent', 'entered', 'logged', 'added', 'spent', 'paid', 'all', 'every', 'everything', 'both', 'two', 'three', 'four', 'five', 'these', 'those', 'thing', 'things', 'stuff', 'ones', 'today', 'yesterday', 'month', 'week', 'this', 'entire', 'whole', 'list', 'sheet', 'data', 'under', 'category', 'currency', 'currencies', 'transaction', 'transactions', 'type', 'kind']);
 
   const pad = n => String(n).padStart(2, '0');
   const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -66,7 +66,8 @@
 
   function interpret(raw, ctx) {
     ctx = ctx || {};
-    const t = N(raw).replace(/^(hey|hi|ok|okay|so|taka log|jarvis|friday)\b[ ,]*/g, '').trim();
+    const t = N(raw).replace(/^(hey|hi|ok|okay|so|taka log|jarvis|friday)\b[ ,]*/g, '').trim()
+      .replace(/\b(transactions|txns|logs)\b/g, 'entries').replace(/\b(transaction|txn)\b/g, 'entry');
     if (!t) return { type: 'unknown' };
 
     if (ctx.awaiting) {
@@ -234,10 +235,10 @@
 
     // ---- "update the item for the last entry" (no new value given) -> ask what it should be
     if ((editVerb || /\b(update|change|edit|correct|fix|modify|rename)\b/.test(t)) && !/\d/.test(t.replace(/\b(last|previous)\b/g, ''))) {
-      const fm = t.match(/\b(item name|item|name|description|title|category|categories|amount|price|cost|total|note|notes|date|day)\b/);
-      const field = !fm ? null : /item|name|description|title/.test(fm[1]) ? 'item' : /categor/.test(fm[1]) ? 'category' : /amount|price|cost|total/.test(fm[1]) ? 'amount' : /note/.test(fm[1]) ? 'note' : 'date';
+      const fm = t.match(/\b(item name|item|name|description|title|category|categories|amount|price|cost|total|note|notes|date|day|currency|currencies)\b/);
+      const field = !fm ? null : /item|name|description|title/.test(fm[1]) ? 'item' : /categor/.test(fm[1]) ? 'category' : /amount|price|cost|total/.test(fm[1]) ? 'amount' : /note/.test(fm[1]) ? 'note' : /currenc/.test(fm[1]) ? 'currency' : 'date';
       if (fm || /\b(entry|entries|it|that|last|previous|record|one)\b/.test(t)) {
-        const rest = t.replace(/\b(can|could|would|you|please|update|change|edit|correct|fix|modify|rename|the|a|an|item|name|description|title|category|categories|amount|price|cost|total|note|notes|date|day|information|info|details|detail|for|of|on|in|my|entry|entries|record|it|that|this|one|last|previous|latest|recent|i|want|to|need|just|logged|added)\b/g, ' ').trim();
+        const rest = t.replace(/\b(can|could|would|you|please|update|change|edit|correct|fix|modify|rename|the|a|an|currency|currencies|item|name|description|title|category|categories|amount|price|cost|total|note|notes|date|day|information|info|details|detail|for|of|on|in|my|entry|entries|record|it|that|this|one|last|previous|latest|recent|i|want|to|need|just|logged|added)\b/g, ' ').trim();
         const words = contentWords(rest);
         return Object.assign({ type: 'ask', field }, words.length ? { scope: 'match', words, amount: null } : { scope: 'last' });
       }

@@ -153,6 +153,11 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .bar-in input:focus{background:none}
 .send{width:46px;height:46px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--acc);color:#04120d}
 .send:active{transform:scale(.92)}
+.mic2{width:0;height:46px;border-radius:50%;flex:none;display:grid;place-items:center;overflow:hidden;background:rgba(53,230,164,.14);color:var(--acc);opacity:0;margin-left:-8px;pointer-events:none;transition:width .3s var(--ease),opacity .25s,margin .3s var(--ease)}
+.mic2.show{width:46px;opacity:1;margin-left:0;pointer-events:auto}
+.mic2.on{background:var(--acc);color:#04120d;animation:mpulse 1.2s ease-in-out infinite}
+.mic2:active{transform:scale(.92)}
+@keyframes mpulse{50%{box-shadow:0 0 0 8px rgba(53,230,164,.18)}}
 /* sheets */
 .scrim{touch-action:none;position:fixed;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .3s;z-index:8}
 .scrim.show{opacity:1;pointer-events:auto}
@@ -269,6 +274,7 @@ select{appearance:none;-webkit-appearance:none;background-image:url("data:image/
     <div class="prev" id="prev"></div>
     <div class="bar-in">
       <input id="say" enterkeyhint="send" placeholder="Type: spent 200 taka on lunch…" aria-label="Type a command">
+      <button type="button" class="mic2" id="mic2" aria-label="Tap to speak" tabindex="-1"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
       <button class="send" aria-label="Send"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
     </div>
   </form>
@@ -317,7 +323,7 @@ select{appearance:none;-webkit-appearance:none;background-image:url("data:image/
 
 <!-- settings -->
 <div class="sheet" id="setup" role="dialog" aria-label="Settings">
-  <div class="grab"></div><h3>Settings <span class="ver">version 27</span></h3>
+  <div class="grab"></div><h3>Settings <span class="ver">version 28</span></h3>
   <label class="chk"><input type="checkbox" id="talk"> Speak replies out loud</label>
   <div class="row"><div><label for="addr">It calls you</label><input id="addr" placeholder="e.g. sir, or your name"></div><div><label for="voiceSel">Its voice</label><select id="voiceSel"><option value="en-GB">British</option><option value="en-IN">Indian</option><option value="en-US">American</option></select></div></div>
   <label for="hearSel">Your accent (helps it hear you)</label>
@@ -861,7 +867,7 @@ async function handle(text) {
       let e = findTarget(it); if (!e && entries.length) e = byLogged(entries)[0];
       if (!e) return out(`There are no entries yet${S()}.`, false);
       awaiting = {field: it.field, id: e.id};
-      const q = {item: `Of course${S()}. It currently says ${e.item}. What should it be?`, category: `It's under ${e.category} at the moment${S()}. Which category should it go under?`, amount: `It's ${spoken(e.amount, e.currency)} now${S()}. What's the correct amount?`, note: `What should the note say${S()}?`, date: `Should it be today or yesterday${S()}?`}[it.field]
+      const q = {item: `Of course${S()}. It currently says ${e.item}. What should it be?`, category: `It's under ${e.category} at the moment${S()}. Which category should it go under?`, amount: `It's ${spoken(e.amount, e.currency)} now${S()}. What's the correct amount?`, note: `What should the note say${S()}?`, currency: `It's in ${(CURS[e.currency] || CURS[cfg.main]).name} at the moment${S()}. Which currency should it be?`, date: `Should it be today or yesterday${S()}?`}[it.field]
         || `Certainly${S()}. That's ${desc(e)}, under ${e.category}. What would you like to change?`;
       return out(q, true, true);
     }
@@ -876,6 +882,7 @@ async function handle(text) {
       else if (asked.field === 'note') ch.note = cap(ans);
       else if (asked.field === 'category') { const k = allCats().find(c => P.normalize(c) === P.normalize(ans)) || (P.categorize(ans, rules, allCats()) !== 'Other' ? P.categorize(ans, rules, allCats()) : ans.replace(/\b[a-z]/g, c => c.toUpperCase())); ch.category = k; ch.itemHint = cap(ans); }
       else if (asked.field === 'amount') { const r = P.parse(ans + ' tk'); if (!r.ok) { awaiting = asked; return out(`I didn't catch the amount${S()}. Once more?`, false, true); } ch.amount = r.amount; if (P.currencyIn(ans)) ch.currency = P.currencyIn(ans); }
+      else if (asked.field === 'currency') { const cc = P.currencyIn(ans); if (!cc) { awaiting = asked; return out(`Which currency${S()}? For example taka, dollars or lira.`, false, true); } ch.currency = cc; }
       else if (asked.field === 'date') { if (/yesterday/i.test(ans)) ch.dayOffset = -1; else if (/today/i.test(ans)) ch.dayOffset = 0; else { awaiting = asked; return out(`Today or yesterday${S()}?`, false, true); } }
       else {
         const sub = it.sub || {};
@@ -1016,7 +1023,7 @@ function listen(isRetry) {
   if (!navigator.onLine) { toast('Offline — use the mic on your keyboard instead'); $('say').focus(); return; }
   let heard = '', done = false;
   rec = new SR(); rec.lang = cfg.hear || 'en-IN'; rec.interimResults = true; rec.maxAlternatives = 5;
-  $('mic').classList.add('on'); hfShow('Listening…', '', true);
+  $('mic').classList.add('on'); $('mic2').classList.add('on'); hfShow('Listening…', '', true);
   rec.onresult = async ev => {
     const r = ev.results[ev.results.length - 1]; heard = r[0].transcript; $('hfText').textContent = heard;
     if (!r.isFinal) return;
@@ -1033,7 +1040,7 @@ function listen(isRetry) {
     else if (ev.error === 'no-speech') { if (retries < 1) { retries++; setTimeout(() => listen(true), 300); } else hfShow("I didn't hear anything", 'Tap the mic and say it again.'); }
     else if (ev.error !== 'aborted') hfShow('Voice not available', 'Use the mic on your keyboard instead.');
   };
-  rec.onend = () => { rec = null; $('mic').classList.remove('on'); $('hfRing').classList.remove('on'); if (!done && !heard && $('hfTitle').textContent === 'Listening…') hfShow("I didn't hear anything", 'Tap the mic and say it again.'); };
+  rec.onend = () => { rec = null; $('mic').classList.remove('on'); $('mic2').classList.remove('on'); $('hfRing').classList.remove('on'); if (!done && !heard && $('hfTitle').textContent === 'Listening…') hfShow("I didn't hear anything", 'Tap the mic and say it again.'); };
   try { rec.start(); } catch (e) { rec = null; hfShow('Tap the mic to start', ''); }
 }
 
@@ -1043,6 +1050,9 @@ function toast(msg) { $('toastMsg').textContent = msg; $('toast').classList.add(
 
 // ---------------- events ----------------
 $('mic').onclick = () => { hush(); listen(); };
+$('mic2').onclick = () => { hush(); listen(); };
+// once the big mic scrolls out of view, a small one appears beside the type box
+if ('IntersectionObserver' in window) new IntersectionObserver(es => { for (const x of es) $('mic2').classList.toggle('show', !x.isIntersecting); }, {threshold: 0.15}).observe($('mic'));
 $('hfRing').onclick = () => { hush(); clearTimeout(hfTimer); listen(true); };
 $('hfClose').onclick = hfHide;
 $('say').addEventListener('focus', hush);
